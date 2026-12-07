@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CERAS Quote Tool</title>
+<meta name="claude:search" content="Cotizador para una repostería y servicio de catering. Se mantiene una lista de insumos (harina, azúcar, huevos, empaques) con su presentación y precio en pesos dominicanos, y el costo por libra, onza, taza o unidad se calcula solo. Pantalla de inicio con menú, buscador y filtros por categoría.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, practical bakery back-office; quick to use with flour on your hands.
+   IDEA: the baker's ingredient ledger card, a pantry inventory sheet.
+   PICTURE: the supplies ledger itself, live costs per unit.
+   COLOUR and TYPE: chocolate ink, butter-yellow band, strawberry accent; DM Serif Display + Nunito Sans.
+   LAYOUT: brand band on top, menu tiles on home, one calm list column with a side form. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fffdf8,#1b1411);--card:light-dark(#ffffff,#261c18);--ink:light-dark(#2b1a14,#f6ede6);
+ --mute:light-dark(#6f5b52,#b9a79d);--line:light-dark(#eadfd5,#3d2f29);--band:light-dark(#f6d365,#3a2a12);
+ --bandink:light-dark(#2b1a14,#f6d365);--acc:light-dark(#d33a6e,#ff7aa5);--accink:#fff;
+ --warn:light-dark(#9a5b00,#ffc266);--warnbg:light-dark(#fff3dc,#3a2a12);--soft:light-dark(#faf4ee,#221915)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+.top{background:var(--band);color:var(--bandink);padding:18px max(5vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top a{color:inherit;text-decoration:none}
+.brand{font-family:"DM Serif Display",serif;font-size:32px;letter-spacing:.02em}
+.brand small{font-family:"Nunito Sans";font-size:15px;font-weight:600;margin-left:8px;opacity:.8}
+nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+nav a{padding:10px 14px;border-radius:999px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:var(--bandink);color:var(--band)}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.hidden{display:none!important}
+.status{padding:12px 16px;border-radius:12px;background:var(--warnbg);color:var(--warn);margin-bottom:18px}
+/* home */
+.hello{font-size:clamp(32px,5vw,52px);margin-bottom:8px}
+.lede{color:var(--mute);margin:0 0 28px;max-width:60ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.tile{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;min-height:170px;position:relative;transition:transform .15s}
+.tile:hover{transform:translateY(-2px)}
+.tile h2{font-size:28px;margin:14px 0 6px}.tile p{margin:0;color:var(--mute)}
+.tile .ic{width:46px;height:46px;border-radius:12px;background:var(--band);display:grid;place-items:center}
+.tile.off{opacity:.6;pointer-events:none}
+.tag{position:absolute;top:18px;right:18px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:32px;color:var(--mute)}
+.stats b{display:block;font-size:32px;color:var(--ink);font-family:"DM Serif Display",serif;font-weight:400}
+/* supplies */
+.head{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.head h1{font-size:clamp(32px,4vw,44px)}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.btn.danger{color:var(--acc)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.row:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tools input,.tools select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font-size:16px}
+.tools input{flex:1 1 220px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+.list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.1fr);gap:12px;padding:14px 18px;border-top:1px solid var(--line);cursor:pointer;align-items:center}
+.row:first-child{border-top:0}.row:hover{background:var(--soft)}.row.sel{background:var(--soft);box-shadow:inset 4px 0 var(--acc)}
+.nm{font-weight:700}.sub{font-size:14px;color:var(--mute)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.price{font-weight:800}
+.up{color:var(--acc)}.down{color:light-dark(#2f7d4f,#7fd6a0)}
+.stale{display:inline-block;font-size:13px;font-weight:700;color:var(--warn);background:var(--warnbg);border-radius:6px;padding:0 6px}
+.empty{padding:36px 20px;text-align:center;color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;position:sticky;top:16px}
+.panel h2{font-size:28px;margin-bottom:14px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+.panel input,.panel select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calc{margin-top:16px;padding:14px;border-radius:12px;background:var(--band);color:var(--bandink)}
+.calc b{font-size:22px;font-family:"DM Serif Display",serif;font-weight:400}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.err{color:var(--acc);font-size:14px;min-height:1.2em;margin-top:8px}
+.meta{font-size:13px;color:var(--mute);margin-top:12px}
+.confirm{margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--acc)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.panel{position:static}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.row .cu{display:none}.brand{font-size:26px}nav{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#inicio">CERAS<small>Cotizador</small></a>
+  <nav>
+    <a href="#inicio" data-v="inicio">Inicio</a>
+    <a href="#insumos" data-v="insumos">Insumos</a>
+  </nav>
+</header>
+<main>
+  <div id="status" class="status hidden" role="status"></div>
+
+  <section id="v-inicio">
+    <h1 class="hello">¿Qué vamos a cotizar hoy?</h1>
+    <p class="lede">Lleva tus insumos al día y el costo de cada producto se calcula solo. Paso a paso iremos sumando productos, cotizaciones y la lista del súper.</p>
+    <div class="tiles">
+      <a class="tile off" aria-disabled="true"><span class="tag">Paso 3</span>
+        <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5M12 7v0"/></svg></div>
+        <h2>Nueva cotización</h2><p>Numerada, con productos y cantidades.</p></a>
+      <a class="tile off" aria-disabled="true"><span class="tag">Paso 2</span>
+        <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14h16l-1.5 6h-13z"/><path d="M6 14c0-4 2.5-7 6-7s6 3 6 7"/><path d="M12 4v3"/></svg></div>
+        <h2>Agregar producto</h2><p>Receta base con sus insumos y rendimiento.</p></a>
+      <a class="tile" href="#insumos">
+        <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h10v4l2 3v11H5V10l2-3z"/><path d="M5 12h14"/></svg></div>
+        <h2>Insumos</h2><p>Precios y presentaciones de lo que compras.</p></a>
+    </div>
+    <div class="stats">
+      <div><b id="s-total">–</b>insumos</div>
+      <div><b id="s-noprice">–</b>sin precio</div>
+      <div><b id="s-stale">–</b>por revisar (más de 30 días)</div>
+    </div>
+  </section>
+
+  <section id="v-insumos" class="hidden">
+    <div class="head">
+      <h1>Insumos</h1>
+      <button class="btn pri" id="b-new" type="button" style="margin-left:auto">+ Nuevo insumo</button>
+    </div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Buscar: harina, huevos, caja…" aria-label="Buscar insumo">
+      <select id="sort" aria-label="Ordenar">
+        <option value="name">Nombre A–Z</option>
+        <option value="old">Precio más viejo primero</option>
+        <option value="cat">Categoría</option>
+      </select>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="layout">
+      <div class="list" id="list"><div class="empty">Cargando insumos…</div></div>
+      <form class="panel" id="form" novalidate>
+        <h2 id="f-title">Nuevo insumo</h2>
+        <label for="f-name">Nombre</label>
+        <input id="f-name" required placeholder="Harina de trigo todo uso">
+        <label for="f-cat">Categoría</label>
+        <select id="f-cat"></select>
+        <div class="two">
+          <div><label for="f-qty">Presentación</label><input id="f-qty" type="number" inputmode="decimal" min="0" step="any" placeholder="5"></div>
+          <div><label for="f-unit">Unidad</label><select id="f-unit"></select></div>
+        </div>
+        <label for="f-price">Precio de la presentación (RD$)</label>
+        <input id="f-price" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00">
+        <label for="f-brand">Marca o tienda (opcional)</label>
+        <input id="f-brand" placeholder="Supermercado, marca…">
+        <div class="calc" id="f-calc">Escribe presentación y precio para ver el costo por unidad.</div>
+        <div class="err" id="f-err"></div>
+        <div class="acts">
+          <button class="btn pri" type="submit" id="f-save">Guardar</button>
+          <button class="btn" type="button" id="f-cancel">Limpiar</button>
+          <button class="btn danger hidden" type="button" id="f-del" style="margin-left:auto">Eliminar</button>
+        </div>
+        <div class="confirm hidden" id="f-confirm">¿Eliminar este insumo? Las recetas que lo usen quedarán sin su precio.
+          <div class="acts"><button class="btn pri" type="button" id="f-yes">Sí, eliminar</button><button class="btn" type="button" id="f-no">No</button></div></div>
+        <div class="meta" id="f-meta"></div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const CATS=["Harinas y secos","Azúcares","Lácteos y huevos","Grasas y aceites","Frutas y vegetales","Saborizantes y especias","Empaques","Otros"];
+// f = how many base units (g, ml, unidad) in one of this unit
+const UNITS={lb:{d:"m",f:453.592,l:"lb"},oz:{d:"m",f:28.3495,l:"oz"},kg:{d:"m",f:1000,l:"kg"},g:{d:"m",f:1,l:"g"},
+ "galón":{d:"v",f:3785.41,l:"galón"},L:{d:"v",f:1000,l:"litro"},ml:{d:"v",f:1,l:"ml"},taza:{d:"v",f:236.588,l:"taza"},
+ "onza fl":{d:"v",f:29.5735,l:"onza fl"},unidad:{d:"c",f:1,l:"unidad"},docena:{d:"c",f:12,l:"docena"},cartón:{d:"c",f:30,l:"cartón (30)"}};
+const SHOW={m:["lb","oz"],v:["taza","L"],c:["unidad"]};
+const money=new Intl.NumberFormat("es-DO",{style:"currency",currency:"DOP",minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt=n=>money.format(n);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const $=id=>document.getElementById(id);
+const DAY=864e5;
+
+let db=null,user=null,canWrite=true,items=[],sel=null,cat="Todas",names={};
+
+// --- routing on #hash ---
+function route(){
+  const v=(location.hash.slice(1)||"inicio");
+  const view=["inicio","insumos"].includes(v)?v:"inicio";
+  for(const s of ["inicio","insumos"]) $("v-"+s).classList.toggle("hidden",s!==view);
+  document.querySelectorAll("nav a").forEach(a=>a.dataset.v===view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+}
+addEventListener("hashchange",route);route();
+
+function status(msg){const s=$("status");s.textContent=msg||"";s.classList.toggle("hidden",!msg)}
+
+// --- unit math ---
+function perBase(it){const u=UNITS[it.unit];if(!u||!(it.qty>0)||!(it.price>0))return null;return it.price/(it.qty*u.f)}
+function costLine(it){
+  const pb=perBase(it);if(pb==null)return "";
+  const d=UNITS[it.unit].d;
+  return SHOW[d].map(k=>fmt(pb*UNITS[k].f)+" / "+UNITS[k].l).join(" · ");
+}
+function ago(iso){
+  if(!iso)return "";const d=Math.floor((Date.now()-new Date(iso))/DAY);
+  return d<=0?"hoy":d===1?"ayer":"hace "+d+" días";
+}
+const isStale=it=>it.updatedAt&&(Date.now()-new Date(it.updatedAt))>30*DAY;
+
+// --- form setup ---
+$("f-cat").innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join("");
+$("f-unit").innerHTML=Object.entries(UNITS).map(([k,u])=>`<option value="${esc(k)}">${esc(u.l)}</option>`).join("");
+$("f-unit").value="lb";
+
+function readForm(){
+  return{name:$("f-name").value.trim(),cat:$("f-cat").value,qty:parseFloat($("f-qty").value),
+    unit:$("f-unit").value,price:parseFloat($("f-price").value),brand:$("f-brand").value.trim()};
+}
+function updCalc(){
+  const it=readForm();const line=costLine(it);
+  $("f-calc").innerHTML=line?`Cuesta <b>${esc(line.split(" · ")[0])}</b><br><span>${esc(line.split(" · ").slice(1).join(" · "))}</span>`:"Escribe presentación y precio para ver el costo por unidad.";
+}
+["f-qty","f-unit","f-price"].forEach(id=>$(id).addEventListener("input",updCalc));
+
+function fillForm(it){
+  sel=it?it.id:null;
+  $("f-title").textContent=it?"Editar insumo":"Nuevo insumo";
+  $("f-name").value=it?.name||"";$("f-cat").value=it?.cat||CATS[0];
+  $("f-qty").value=it?.qty??"";$("f-unit").value=it?.unit||"lb";
+  $("f-price").value=it?.price||"";$("f-brand").value=it?.brand||"";
+  $("f-del").classList.toggle("hidden",!it||!canWrite);
+  $("f-confirm").classList.add("hidden");$("f-err").textContent="";
+  showMeta(it);updCalc();render();
+}
+async function showMeta(it){
+  if(!it||!it.updatedAt){$("f-meta").textContent="";return}
+  let who="";
+  if(it.updatedBy&&user){try{const ps=await user.profiles([it.updatedBy]);who=ps?.[it.updatedBy]?.name||""}catch(e){}}
+  if(sel!==it.id)return;
+  let t="Precio actualizado "+ago(it.updatedAt)+(who?" por "+who:"")+".";
+  if(it.prevPrice>0&&it.prevPrice!==it.price)t+=" Antes: "+fmt(it.prevPrice)+".";
+  $("f-meta").textContent=t;
+}
+$("b-new").addEventListener("click",()=>{fillForm(null);$("f-name").focus()});
+$("f-cancel").addEventListener("click",()=>fillForm(null));
+
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!db){$("f-err").textContent="No hay conexión con la base de datos.";return}
+  const f=readForm();
+  if(!f.name){$("f-err").textContent="Escribe el nombre del insumo.";$("f-name").focus();return}
+  if(!(f.qty>0)){$("f-err").textContent="La presentación debe ser mayor que cero (ej. 5 lb).";$("f-qty").focus();return}
+  const dup=items.find(x=>x.id!==sel&&norm(x.name)===norm(f.name));
+  if(dup){$("f-err").textContent="Ya existe un insumo con ese nombre.";return}
+  const old=items.find(x=>x.id===sel);
+  const price=f.price>0?f.price:0;
+  const priceChanged=!old||old.price!==price;
+  const doc={name:f.name,cat:f.cat,qty:f.qty,unit:f.unit,price,brand:f.brand,
+    updatedAt:priceChanged?new Date().toISOString():(old.updatedAt||new Date().toISOString()),
+    prevPrice:priceChanged?(old?.price||0):(old.prevPrice||0),
+    updatedBy:priceChanged?(myId||null):(old.updatedBy||null)};
+  $("f-save").disabled=true;$("f-err").textContent="";
+  try{
+    const ref=sel?db.collection("insumos").doc(sel):db.collection("insumos").doc();
+    await ref.set(doc);
+    fillForm(null);$("f-name").focus();
+  }catch(err){
+    $("f-err").textContent=err?.code==="invalid_argument"?"No tienes permiso para editar. Pide acceso de Colaborador.":
+      err?.code==="quota_exceeded"?"La base de datos está llena.":"No se pudo guardar. Intenta de nuevo.";
+  }finally{$("f-save").disabled=false}
+});
+$("f-del").addEventListener("click",()=>$("f-confirm").classList.remove("hidden"));
+$("f-no").addEventListener("click",()=>$("f-confirm").classList.add("hidden"));
+$("f-yes").addEventListener("click",async()=>{
+  if(!sel||!db)return;
+  try{await db.collection("insumos").doc(sel).delete();fillForm(null)}
+  catch(e){$("f-err").textContent="No se pudo eliminar."}
+});
+
+// --- list ---
+$("q").addEventListener("input",render);$("sort").addEventListener("change",render);
+function chips(){
+  const counts={};items.forEach(i=>counts[i.cat]=(counts[i.cat]||0)+1);
+  const list=["Todas",...CATS.filter(c=>counts[c])];
+  if(!list.includes(cat))cat="Todas";
+  $("chips").innerHTML=list.map(c=>`<button type="button" class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}${c==="Todas"?"":" · "+counts[c]}</button>`).join("");
+}
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b){cat=b.dataset.c;chips();render()}});
+
+function render(){
+  const q=norm($("q").value);const s=$("sort").value;
+  let rows=items.filter(i=>(cat==="Todas"||i.cat===cat)&&(!q||norm(i.name+" "+i.brand).includes(q)));
+  rows.sort(s==="old"?(a,b)=>(a.price>0)-(b.price>0)||String(a.updatedAt).localeCompare(String(b.updatedAt))
+    :s==="cat"?(a,b)=>CATS.indexOf(a.cat)-CATS.indexOf(b.cat)||a.name.localeCompare(b.name,"es")
+    :(a,b)=>a.name.localeCompare(b.name,"es"));
+  if(!items.length){$("list").innerHTML=`<div class="empty">Todavía no hay insumos. Agrega el primero con el formulario.</div>`;return}
+  if(!rows.length){$("list").innerHTML=`<div class="empty">Nada coincide con la búsqueda.</div>`;return}
+  $("list").innerHTML=rows.map(i=>{
+    const u=UNITS[i.unit]||{l:i.unit};
+    const pres=`${(+i.qty).toLocaleString("es-DO")} ${u.l}`;
+    const trend=i.prevPrice>0&&i.price!==i.prevPrice?(i.price>i.prevPrice?`<span class="up" title="Subió">▲</span>`:`<span class="down" title="Bajó">▼</span>`):"";
+    return `<div class="row${i.id===sel?" sel":""}" tabindex="0" role="button" data-id="${esc(i.id)}">
+      <div><div class="nm">${esc(i.name)}</div><div class="sub">${esc(pres)}${i.brand?" · "+esc(i.brand):""}</div></div>
+      <div class="cu sub">${costLine(i)?costLine(i).split(" · ").map(t=>`<span style="white-space:nowrap">${esc(t)}</span>`).join("<br>"):"—"}</div>
+      <div class="num">${i.price>0?`<div class="price">${trend} ${esc(fmt(i.price))}</div>`:`<span class="stale">Sin precio</span>`}
+        <div class="sub">${isStale(i)?`<span class="stale">Revisar</span> `:""}${esc(ago(i.updatedAt))}</div></div></div>`;
+  }).join("");
+}
+function pick(el){const it=items.find(x=>x.id===el.dataset.id);if(it){fillForm(it);if(innerWidth<900)$("form").scrollIntoView({behavior:"smooth"});$("f-price").focus({preventScroll:true})}}
+$("list").addEventListener("click",e=>{const r=e.target.closest(".row");if(r)pick(r)});
+$("list").addEventListener("keydown",e=>{const r=e.target.closest(".row");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(r)}});
+
+function stats(){
+  $("s-total").textContent=items.length;
+  $("s-noprice").textContent=items.filter(i=>!(i.price>0)).length;
+  $("s-stale").textContent=items.filter(isStale).length;
+}
+
+// --- data ---
+let myId=null;
+(async()=>{
+  try{user=await claude.use("user")}catch(e){user=null}
+  if(user){try{myId=await user.id()}catch(e){}try{const w=await user.can("data.write");if(w===false)canWrite=false}catch(e){}}
+  try{db=await claude.use("db")}catch(e){db=null}
+  if(!db){status("Inicia sesión en claude.ai para ver y guardar los insumos.");$("list").innerHTML=`<div class="empty">Sin conexión a la base de datos.</div>`;return}
+  if(!canWrite){status("Puedes ver los insumos, pero no editarlos. Pide acceso de Colaborador al dueño.");$("b-new").classList.add("hidden");$("form").classList.add("hidden")}
+  const timer=setTimeout(()=>status("Los datos están tardando en cargar. Revisa tu conexión."),10000);
+  db.collection("insumos").onSnapshot(snap=>{
+    items=snap.docs.map(d=>{const x=d.data()||{};return{id:d.id,name:String(x.name||""),cat:CATS.includes(x.cat)?x.cat:"Otros",
+      qty:+x.qty||0,unit:String(x.unit||""),price:+x.price||0,brand:String(x.brand||""),updatedAt:x.updatedAt||"",
+      prevPrice:+x.prevPrice||0,updatedBy:x.updatedBy||null}});
+    if(!snap.metadata.fromCache){clearTimeout(timer);status("")}
+    if(sel&&!items.some(i=>i.id===sel))fillForm(null);
+    chips();render();stats();
+  },err=>{clearTimeout(timer);status("No se pudieron cargar los insumos. Recarga la página más tarde.")});
+})();
+}
+</script>
+</body>
+</html>
