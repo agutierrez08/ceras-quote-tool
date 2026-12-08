@@ -12,11 +12,20 @@ Cotizador para CERAS, repostería y servicio de catering. Calcula el precio de c
 - Se publica como un *artifact* de claude.ai. Los datos viven en la base de datos del artifact, no en el código, así que publicar una versión nueva no borra nada.
 - Navegación por `#hash`: `#inicio`, `#insumos` (más vistas en los próximos pasos).
 
+## Precios de Supermercados Nacional
+
+- `scripts/nacional_catalogo.py` descarga unos 1,500 productos de las secciones que usa una repostería (repostería, azúcares, aceites, lácteos y huevos, frutas y vegetales, especias, chocolates, frutos secos, desechables y empaques) y escribe `catalogo.json`: código (SKU), nombre, precio, precio regular si está en oferta, presentación leída del nombre y enlace.
+- Usa la API de catálogo de la tienda (`POST /graphql`), con pausas entre pedidos. Tarda cerca de 1.5 minutos.
+- `catalogo.json` se publica junto con la página. La página no puede conectarse a otros sitios, así que siempre usa el último catálogo publicado.
+- En **Insumos**, cada insumo se enlaza a un producto de Nacional (buscador dentro del formulario). El botón **Actualizar precios** pone en todos los insumos enlazados el precio y la presentación del catálogo más reciente.
+- Para refrescar el catálogo: correr el script y volver a publicar `catalogo.json` (ver CLAUDE.md).
+- Aviso: los términos de uso de Nacional prohíben usar su contenido con fines comerciales sin un acuerdo por escrito. La dueña o el dueño decidió usarlo como herramienta interna.
+
 ## Modelo de datos
 
 | Colección | Qué guarda | Campos |
 |---|---|---|
-| `insumos` | Lo que se compra | `name`, `cat`, `qty` (tamaño de la presentación), `unit`, `price` (RD$ por presentación), `brand`, `updatedAt`, `prevPrice`, `updatedBy` |
+| `insumos` | Lo que se compra | `name`, `cat`, `qty` (tamaño de la presentación), `unit`, `price` (RD$ por presentación), `brand`, `updatedAt`, `prevPrice`, `updatedBy`, `nac` (enlace a Nacional: `s` SKU, `n` nombre, `u` ruta) |
 | `productos` *(paso 2)* | Producto final y lo que rinde una tanda | nombre, rendimiento (unidades, libras, personas) |
 | líneas de receta *(paso 2)* | Qué insumo y cuánto lleva cada producto | insumo, cantidad, unidad |
 | `cotizaciones` *(paso 3)* | Número, cliente, fecha, estado | |
@@ -29,6 +38,8 @@ El precio de cada insumo vive en un solo lugar: si sube la harina, se recalculan
 ## Plan por pasos
 
 1. **Insumos:** lista con precio, presentación y costo por unidad. ✅ Hecho
+   - Enlace con Supermercados Nacional y botón **Actualizar precios**. ✅ Hecho
+   - En las cotizaciones (paso 3) se usará el precio del último catálogo al elegir un producto.
 2. **Agregar producto:** receta con sus insumos y rendimiento; costo por lb, por persona y por unidad.
 3. **Cotizaciones:** cotización numerada con productos y cantidades, totales, lista de guardadas.
 4. **Lista del súper:** total de cada insumo que lleva una cotización y su costo.
@@ -37,5 +48,5 @@ El precio de cada insumo vive en un solo lugar: si sube la harina, se recalculan
 ## Decisiones tomadas
 
 - **Precio de venta:** insumos + mano de obra (monto fijo según producto o cantidad) + gastos generales. Por ahora solo se calcula el costo de insumos.
-- **Precios del supermercado:** se ingresan a mano. supermercadosrd.com bloquea el acceso automático con la protección contra bots de Cloudflare, así que no se lee de forma automática.
+- **Precios del supermercado:** vienen de Supermercados Nacional (catálogo publicado con la página). supermercadosrd.com no sirve: bloquea el acceso automático con la protección contra bots de Cloudflare. También se puede escribir un precio a mano.
 - **Datos de ejemplo:** se cargaron 17 insumos comunes sin precio; los tamaños de presentación son aproximados y hay que revisarlos.

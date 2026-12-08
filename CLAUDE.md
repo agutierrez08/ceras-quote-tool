@@ -7,6 +7,14 @@ Read README.md first: it holds the plan, data model and decisions.
 - Artifact slug: `cf4cda67-082a-45e5-a8e0-a5e0c6fa7eaf` (title "CERAS Quote Tool"). Republish with `publish_files` using that slug and the live version from `get_artifact`; never create a new artifact for the same app.
 - Capabilities declared: `db` with rule `{path:"", read:"interact", write:"interact"}`, and `user` with scope `profile`. If a new version needs another capability, declare first, then publish.
 - The data lives in the artifact's database. Never hardcode seed data in the page; write it with `db_write`.
+- The artifact is shared **public**: every publish or db_write must pass `shared_live: "public"` (and `artifact_title` on publishes). Check `get_artifact` first, the owner may change it.
+- The artifact has two files: `index.html` and `catalogo.json`. Publish with patch mode so the other file stays.
+
+## Refreshing Nacional prices
+1. `python3 scripts/nacional_catalogo.py` (about 1.5 min; needs network access to supermercadosnacional.com, which the `ceras-quote-tool` cloud environment allows). It refuses to save if fewer than 200 products come back.
+2. Validate the file (SKU digits, names without `<>` or URLs, prices numeric, `u` a plain slug), then `publish_files` with only `{"as":"catalogo.json"}` against the live version.
+3. Commit `catalogo.json` and push, so git keeps a price history.
+- Package size is parsed from product names (`parse_size`); packaging items count units, "(Aprox. …)" notes are ignored, "Zanahoria, Lb" means sold per pound.
 
 ## Conventions
 - All UI text in Spanish; money as RD$ via `Intl.NumberFormat("es-DO", {currency:"DOP"})`.

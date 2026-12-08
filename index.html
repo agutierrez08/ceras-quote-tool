@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CERAS Quote Tool</title>
-<meta name="claude:search" content="Cotizador para una repostería y servicio de catering. Se mantiene una lista de insumos (harina, azúcar, huevos, empaques) con su presentación y precio en pesos dominicanos, y el costo por libra, onza, taza o unidad se calcula solo. Pantalla de inicio con menú, buscador y filtros por categoría.">
+<meta name="claude:search" content="Cotizador para una repostería y servicio de catering. Se mantiene una lista de insumos (harina, azúcar, huevos, empaques) con su presentación y precio en pesos dominicanos, y el costo por libra, onza, taza o unidad se calcula solo. Cada insumo se puede enlazar a un producto de Supermercados Nacional y actualizar su precio con un botón. Pantalla de inicio con menú, buscador y filtros por categoría.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
 <style>
@@ -79,6 +79,20 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
 .err{color:var(--acc);font-size:14px;min-height:1.2em;margin-top:8px}
 .meta{font-size:13px;color:var(--mute);margin-top:12px}
 .confirm{margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--acc)}
+.sync{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px}
+.sync p{margin:0;flex:1 1 260px;font-size:14px;color:var(--mute)}.sync b{color:var(--ink)}
+.nac{margin-top:14px;padding:14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.nac label{margin-top:0}
+.nres{display:grid;gap:6px;margin-top:8px;max-height:300px;overflow-y:auto}
+.nres button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;text-align:left;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-size:14px}
+.nres button:hover{border-color:var(--acc)}
+.nres .pp{font-weight:800;text-align:right;white-space:nowrap}
+.nres .hint{font-size:13px;color:var(--mute)}
+.nlink{margin-top:10px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nlink a{color:var(--acc);font-weight:700}
+.badge{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;border-radius:6px;background:var(--band);color:var(--bandink);vertical-align:1px}
+.sale{color:light-dark(#2f7d4f,#7fd6a0);font-weight:700}
+.linkbtn{border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer;padding:6px 4px;min-height:32px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.panel{position:static}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.row .cu{display:none}.brand{font-size:26px}nav{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
@@ -121,6 +135,10 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
       <h1>Insumos</h1>
       <button class="btn pri" id="b-new" type="button" style="margin-left:auto">+ Nuevo insumo</button>
     </div>
+    <div class="sync hidden" id="sync">
+      <p id="sync-t"></p>
+      <button class="btn" type="button" id="b-sync" disabled>Actualizar precios</button>
+    </div>
     <div class="tools">
       <input id="q" type="search" placeholder="Buscar: harina, huevos, caja…" aria-label="Buscar insumo">
       <select id="sort" aria-label="Ordenar">
@@ -136,6 +154,12 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
         <h2 id="f-title">Nuevo insumo</h2>
         <label for="f-name">Nombre</label>
         <input id="f-name" required placeholder="Harina de trigo todo uso">
+        <div class="nac hidden" id="nac">
+          <label for="n-q">Buscar en Supermercados Nacional</label>
+          <input id="n-q" type="search" placeholder="Ej. harina de trigo 5 lb" autocomplete="off">
+          <div class="nres" id="n-res" aria-live="polite"></div>
+          <div class="nlink hidden" id="n-link"></div>
+        </div>
         <label for="f-cat">Categoría</label>
         <select id="f-cat"></select>
         <div class="two">
@@ -177,6 +201,10 @@ const $=id=>document.getElementById(id);
 const DAY=864e5;
 
 let db=null,user=null,canWrite=true,items=[],sel=null,cat="Todas",names={};
+let catalog=null,bySku=new Map(),link=null,busy=false; // catálogo de Nacional y enlace del formulario
+const NAC="https://supermercadosnacional.com/";
+const nacUrl=u=>/^[a-z0-9][a-z0-9._\/-]*$/i.test(u||"")?NAC+u:NAC;
+const dateFmt=new Intl.DateTimeFormat("es-DO",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"America/Santo_Domingo"});
 
 // --- routing on #hash ---
 function route(){
@@ -225,8 +253,107 @@ function fillForm(it){
   $("f-price").value=it?.price||"";$("f-brand").value=it?.brand||"";
   $("f-del").classList.toggle("hidden",!it||!canWrite);
   $("f-confirm").classList.add("hidden");$("f-err").textContent="";
+  link=it?.nac||null;
+  $("n-q").value=it&&!it.nac?it.name:"";
+  nacResults();nacLink();
   showMeta(it);updCalc();render();
 }
+
+// --- Supermercados Nacional: búsqueda y enlace ---
+const stem=w=>w.length>3?w.replace(/(es|s)$/,""):w;
+const toks=s=>norm(s).split(/[^a-z0-9.]+/).filter(Boolean).map(stem);
+function nacSearch(q,n=8){
+  if(!catalog)return[];
+  const qt=[...new Set(toks(q))];if(!qt.length)return[];
+  const need=Math.max(1,Math.ceil(qt.length/2)),out=[];
+  for(const p of catalog.productos){
+    const hit=qt.filter(t=>p._t.some(w=>w.startsWith(t)));
+    if(hit.length<need||!hit.includes(qt[0]))continue; // la primera palabra (ej. "harina") debe estar
+    const sc=hit.length*10+qt.filter(t=>p._t.includes(t)).length*2+(p._t[0]===qt[0]?3:0)-p.n.length/60-(p.x?4:0)+(p.q?1:0);
+    out.push([sc,p]);
+  }
+  return out.sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]);
+}
+function sizeText(p){return p.q?`${(+p.q).toLocaleString("es-DO")} ${(UNITS[p.m]||{l:p.m}).l}`:"presentación no indicada"}
+function nacResults(){
+  const box=$("n-res");const q=$("n-q").value.trim();
+  if(!catalog||!q){box.innerHTML="";return}
+  const r=nacSearch(q);
+  box.innerHTML=r.length?r.map(p=>`<button type="button" data-s="${esc(p.s)}"><span>${esc(p.n)}<br><span class="hint">${esc(sizeText(p))}${p.x?" · agotado":""}</span></span>
+    <span class="pp">${esc(fmt(p.p))}${p.r?`<br><span class="hint sale">oferta · antes ${esc(fmt(p.r))}</span>`:""}</span></button>`).join("")
+    :`<div class="hint">No se encontró en el catálogo. Prueba con otra palabra.</div>`;
+}
+function nacLink(){
+  const el=$("n-link");
+  if(!link){el.classList.add("hidden");el.textContent="";return}
+  const p=bySku.get(link.s);
+  el.classList.remove("hidden");
+  el.innerHTML=`<span class="badge">Nacional</span> <span>${esc(link.n)}${p?" · "+esc(fmt(p.p)):" · ya no aparece en el catálogo"}</span>
+    <a href="${esc(nacUrl(link.u))}" target="_blank" rel="noopener">Ver en Nacional</a>
+    <button type="button" class="linkbtn" id="n-unlink">Quitar enlace</button>`;
+}
+function choose(s){
+  const p=bySku.get(s);if(!p)return;
+  link={s:p.s,n:p.n,u:p.u||""};
+  if(!$("f-name").value.trim())$("f-name").value=p.n;
+  if(p.q&&UNITS[p.m]){$("f-qty").value=p.q;$("f-unit").value=p.m}
+  $("f-price").value=p.p;
+  if(!$("f-brand").value.trim())$("f-brand").value="Supermercados Nacional";
+  $("n-q").value="";nacResults();nacLink();updCalc();
+  $("f-err").textContent=p.q?"":"Revisa la presentación: el nombre del producto no la indica.";
+}
+$("n-q").addEventListener("input",nacResults);
+$("n-res").addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(b)choose(b.dataset.s)});
+$("n-link").addEventListener("click",e=>{if(e.target.id==="n-unlink"){link=null;nacLink()}});
+
+// cambios que trae el catálogo para un insumo enlazado
+function nacChange(it){
+  if(!it.nac)return null;const p=bySku.get(it.nac.s);if(!p)return null;
+  const ch={};
+  if(Math.abs(p.p-it.price)>0.004)ch.price=p.p;
+  if(p.q&&UNITS[p.m]&&(p.q!==it.qty||p.m!==it.unit)){ch.qty=p.q;ch.unit=p.m}
+  return Object.keys(ch).length?{it,p,ch}:null;
+}
+function syncBar(){
+  if(!catalog){$("sync").classList.add("hidden");return}
+  const linked=items.filter(i=>i.nac).length;
+  const pend=items.map(nacChange).filter(Boolean);
+  $("sync").classList.remove("hidden");
+  $("sync-t").innerHTML=`Catálogo de Supermercados Nacional del <b>${esc(dateFmt.format(new Date(catalog.fecha)))}</b> · ${esc(catalog.productos.length.toLocaleString("es-DO"))} productos · ${linked} de ${items.length} insumos enlazados`;
+  const b=$("b-sync");
+  b.disabled=busy||!pend.length||!canWrite||!db;
+  b.textContent=busy?"Actualizando…":pend.length?`Actualizar precios (${pend.length})`:"Precios al día";
+  b.classList.toggle("pri",pend.length>0&&!busy);
+}
+$("b-sync").addEventListener("click",async()=>{
+  const pend=items.map(nacChange).filter(Boolean);
+  if(!pend.length||!db||busy)return;
+  busy=true;syncBar();let ok=0,fail=0;
+  const now=new Date().toISOString();
+  for(const {it,ch} of pend){
+    const upd={...ch};
+    if("price" in ch){upd.prevPrice=it.price;upd.updatedAt=now;upd.updatedBy=myId||null}
+    try{await db.collection("insumos").doc(it.id).update(upd);ok++}catch(e){fail++}
+  }
+  busy=false;
+  status(fail?`Se actualizaron ${ok} insumos; ${fail} no se pudieron guardar. Intenta de nuevo.`:`Listo: ${ok} insumo${ok===1?"":"s"} al precio de Nacional del ${dateFmt.format(new Date(catalog.fecha)).replace(/\.$/,"")}.`);
+  setTimeout(()=>status(""),6000);
+  syncBar();
+});
+async function loadCatalog(){
+  try{
+    const r=await fetch("catalogo.json",{cache:"no-cache"});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    if(!Array.isArray(d?.productos))throw new Error("formato");
+    d.productos=d.productos.filter(p=>p&&typeof p.s==="string"&&typeof p.n==="string"&&+p.p>0).map(p=>({s:p.s,n:p.n,p:+p.p,r:+p.r||0,
+      q:+p.q||0,m:String(p.m||""),c:String(p.c||""),u:String(p.u||""),x:!!p.x,_t:toks(p.n)}));
+    catalog=d;bySku=new Map(d.productos.map(p=>[p.s,p]));
+    $("nac").classList.remove("hidden");
+    nacResults();nacLink();syncBar();render();
+  }catch(e){catalog=null}
+}
+loadCatalog();
 async function showMeta(it){
   if(!it||!it.updatedAt){$("f-meta").textContent="";return}
   let who="";
@@ -253,7 +380,7 @@ $("form").addEventListener("submit",async e=>{
   const doc={name:f.name,cat:f.cat,qty:f.qty,unit:f.unit,price,brand:f.brand,
     updatedAt:priceChanged?new Date().toISOString():(old.updatedAt||new Date().toISOString()),
     prevPrice:priceChanged?(old?.price||0):(old.prevPrice||0),
-    updatedBy:priceChanged?(myId||null):(old.updatedBy||null)};
+    updatedBy:priceChanged?(myId||null):(old.updatedBy||null),nac:link||null};
   $("f-save").disabled=true;$("f-err").textContent="";
   try{
     const ref=sel?db.collection("insumos").doc(sel):db.collection("insumos").doc();
@@ -294,8 +421,11 @@ function render(){
     const u=UNITS[i.unit]||{l:i.unit};
     const pres=`${(+i.qty).toLocaleString("es-DO")} ${u.l}`;
     const trend=i.prevPrice>0&&i.price!==i.prevPrice?(i.price>i.prevPrice?`<span class="up" title="Subió">▲</span>`:`<span class="down" title="Bajó">▼</span>`):"";
+    const nc=nacChange(i);
+    const nacTxt=i.nac?` <span class="badge" title="${esc(i.nac.n)}">Nacional</span>`:"";
+    const newP=nc&&"price" in nc.ch?`<div class="sub"><span class="stale">Nacional: ${esc(fmt(nc.ch.price))}</span></div>`:"";
     return `<div class="row${i.id===sel?" sel":""}" tabindex="0" role="button" data-id="${esc(i.id)}">
-      <div><div class="nm">${esc(i.name)}</div><div class="sub">${esc(pres)}${i.brand?" · "+esc(i.brand):""}</div></div>
+      <div><div class="nm">${esc(i.name)}${nacTxt}</div><div class="sub">${esc(pres)}${i.brand?" · "+esc(i.brand):""}</div>${newP}</div>
       <div class="cu sub">${costLine(i)?costLine(i).split(" · ").map(t=>`<span style="white-space:nowrap">${esc(t)}</span>`).join("<br>"):"—"}</div>
       <div class="num">${i.price>0?`<div class="price">${trend} ${esc(fmt(i.price))}</div>`:`<span class="stale">Sin precio</span>`}
         <div class="sub">${isStale(i)?`<span class="stale">Revisar</span> `:""}${esc(ago(i.updatedAt))}</div></div></div>`;
@@ -323,10 +453,11 @@ let myId=null;
   db.collection("insumos").onSnapshot(snap=>{
     items=snap.docs.map(d=>{const x=d.data()||{};return{id:d.id,name:String(x.name||""),cat:CATS.includes(x.cat)?x.cat:"Otros",
       qty:+x.qty||0,unit:String(x.unit||""),price:+x.price||0,brand:String(x.brand||""),updatedAt:x.updatedAt||"",
-      prevPrice:+x.prevPrice||0,updatedBy:x.updatedBy||null}});
+      prevPrice:+x.prevPrice||0,updatedBy:x.updatedBy||null,
+      nac:x.nac&&typeof x.nac==="object"&&x.nac.s?{s:String(x.nac.s),n:String(x.nac.n||""),u:String(x.nac.u||"")}:null}});
     if(!snap.metadata.fromCache){clearTimeout(timer);status("")}
     if(sel&&!items.some(i=>i.id===sel))fillForm(null);
-    chips();render();stats();
+    chips();render();stats();syncBar();
   },err=>{clearTimeout(timer);status("No se pudieron cargar los insumos. Recarga la página más tarde.")});
 })();
 }
