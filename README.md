@@ -10,7 +10,7 @@ Cotizador para CERAS, repostería y servicio de catering. Calcula el precio de c
 
 - Una sola página: `index.html` (HTML, CSS y JavaScript, sin dependencias ni paso de compilación).
 - Se publica como un *artifact* de claude.ai. Los datos viven en la base de datos del artifact, no en el código, así que publicar una versión nueva no borra nada.
-- Navegación por `#hash`: `#inicio`, `#productos`, `#nuevo-producto` (abre Productos con el formulario en blanco), `#insumos`.
+- Navegación por `#hash`: `#inicio`, `#cotizaciones`, `#nueva-cotizacion`, `#productos`, `#nuevo-producto` (abre Productos con el formulario en blanco), `#insumos`.
 
 ## Precios de Supermercados Nacional
 
@@ -27,8 +27,12 @@ Cotizador para CERAS, repostería y servicio de catering. Calcula el precio de c
 |---|---|---|
 | `insumos` | Lo que se compra | `name`, `cat`, `qty` (tamaño de la presentación), `unit`, `price` (RD$ por presentación), `brand`, `updatedAt`, `prevPrice`, `updatedBy`, `nac` (enlace a Nacional: `s` SKU, `n` nombre, `u` ruta) |
 | `productos` | Producto final, lo que rinde una tanda y su receta | `name`, `cat`, `yield` (`n` unidades, `nombre` de la unidad, `lb` peso total, `pax` porciones), `lines` (lista de `{insumo, qty, unit}`), `notes`, `updatedAt`, `updatedBy` |
-| `cotizaciones` *(paso 3)* | Número, cliente, fecha, estado | |
-| líneas de cotización *(paso 3)* | Producto, cantidad, unidad, precio | |
+| `cotizaciones` | Cotización y sus productos | `num` (COT-0001…), `client` (`name`, `phone`), `eventDate` (AAAA-MM-DD), `status` (Borrador, Enviada, Aceptada, Cancelada), `notes`, `lines` (lista de `{producto, qty, mode, pname, cost}`; `mode` = `tanda`, `u` unidades, `lb`, `pax` personas), `frozenAt`, `compras` (insumos marcados en la lista del súper), `createdAt`, `updatedAt`, `updatedBy` |
+| `config/catalogo` | Último pedido de actualización del catálogo | `at`, `by` |
+
+**Cotizaciones.** Cada línea se convierte en tandas: 30 personas de un bizcocho que rinde 12 = 2.5 tandas. Mientras está en Borrador usa los precios de hoy; al marcarla Enviada o Aceptada guarda el costo de cada línea (`cost`) y la fecha (`frozenAt`), para que no cambie sola. "Recalcular con precios de hoy" la actualiza.
+
+**Lista del súper.** Suma cada insumo de todas las recetas de la cotización (ya escaladas), lo muestra en la unidad en que se compra y calcula los paquetes completos a comprar (siempre hacia arriba) y su costo. Se puede marcar lo comprado y copiar la lista como texto.
 
 El precio de cada insumo vive en un solo lugar: si sube la harina, se recalculan todos los productos que la usan.
 
@@ -44,8 +48,8 @@ El precio de cada insumo vive en un solo lugar: si sube la harina, se recalculan
    - Enlace con Supermercados Nacional y botón **Actualizar precios**. ✅ Hecho
    - En las cotizaciones (paso 3) se usará el precio del último catálogo al elegir un producto.
 2. **Agregar producto:** receta con sus insumos y rendimiento; costo por lb, por persona y por unidad. ✅ Hecho
-3. **Cotizaciones:** cotización numerada con productos y cantidades, totales, lista de guardadas.
-4. **Lista del súper:** total de cada insumo que lleva una cotización y su costo.
+3. **Cotizaciones:** cotización numerada con productos y cantidades, totales, lista de guardadas. ✅ Hecho
+4. **Lista del súper:** total de cada insumo que lleva una cotización y su costo. ✅ Hecho
 5. **Más adelante:** mano de obra (monto fijo por producto o cantidad), gastos generales (gas, combustible, electricidad, empaques), imprimir o compartir cotizaciones, datos del cliente, descuentos.
 
 ## Decisiones tomadas

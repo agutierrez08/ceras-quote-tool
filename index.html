@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CERAS Quote Tool</title>
-<meta name="claude:search" content="Cotizador para una repostería y servicio de catering. Se mantiene una lista de insumos (harina, azúcar, huevos, empaques) con su presentación y precio en pesos dominicanos, y el costo por libra, onza, taza o unidad se calcula solo. Los productos finales se arman con su receta (insumos en libras, gramos, tazas, cucharadas o unidades) y lo que rinde una tanda, y muestran el costo por tanda, por unidad, por libra y por persona. Cada insumo se puede enlazar a un producto de Supermercados Nacional y actualizar su precio con un botón. Pantalla de inicio con menú, buscador y filtros por categoría.">
+<meta name="claude:search" content="Cotizador para una repostería y servicio de catering. Se mantiene una lista de insumos (harina, azúcar, huevos, empaques) con su presentación y precio en pesos dominicanos, y el costo por libra, onza, taza o unidad se calcula solo. Las cotizaciones numeradas suman productos por tanda, unidad, libra o persona, y generan la lista del súper con los paquetes a comprar. Los productos finales se arman con su receta (insumos en libras, gramos, tazas, cucharadas o unidades) y lo que rinde una tanda, y muestran el costo por tanda, por unidad, por libra y por persona. Cada insumo se puede enlazar a un producto de Supermercados Nacional y actualizar su precio con un botón. Pantalla de inicio con menú, buscador y filtros por categoría.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
 <style>
@@ -115,9 +115,30 @@ fieldset.yield legend{font-weight:800;font-size:14px;padding:0 6px}
 .res .tot{font-family:"DM Serif Display",serif;font-size:clamp(32px,5vw,44px);line-height:1}
 .res .per{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px}.res .per b{font-size:18px}
 .res .warn{margin-top:10px;font-size:14px;font-weight:700}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.qhead h2{margin:0}
+.tabs{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.tabs button{border:0;background:transparent;border-radius:9px;padding:8px 14px;min-height:40px;font-weight:700;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.qln{display:grid;grid-template-columns:minmax(0,2fr) 84px minmax(0,1.2fr) 110px 44px;gap:8px;align-items:center;margin-bottom:6px}
+.qln select,.qln input,#g-text{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px}
+.qln .lc{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.qln .lc small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.qln .x{min-height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;font-size:20px;color:var(--mute)}
+.banner{margin-top:14px;padding:10px 14px;border-radius:12px;background:var(--warnbg);color:var(--warn);font-size:14px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner button{min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid var(--warn);background:transparent;color:var(--warn);font-weight:700;cursor:pointer}
+.st{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.st.Enviada{background:var(--band);color:var(--bandink)}.st.Aceptada{background:light-dark(#dff3e6,#1f3a2a);color:light-dark(#2f7d4f,#7fd6a0)}.st.Cancelada{text-decoration:line-through}
+.gi{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.gi:first-child{border-top:0}.gi input{width:22px;height:22px;margin-top:2px;accent-color:var(--acc)}
+.gi.done .gn{text-decoration:line-through;color:var(--mute)}
+.gi .gc{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#g-list{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px 14px;margin-top:10px}
+#g-text{margin-top:10px;font:14px/1.4 ui-monospace,monospace}
 .linkbtn{border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer;padding:6px 4px;min-height:32px}
 @media(max-width:900px){.layout,.layout2{grid-template-columns:1fr}.panel{position:static}}
-@media(max-width:600px){.ln{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.ln select.li{grid-column:1/-1}.ln .lc{grid-column:1/3;text-align:left}.y3{grid-template-columns:1fr 1fr}.y3>div:first-child{grid-column:1/-1}#p-form>.two{grid-template-columns:1fr}}
+@media(max-width:600px){.ln{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.ln select.li{grid-column:1/-1}.ln .lc{grid-column:1/3;text-align:left}.y3{grid-template-columns:1fr 1fr}.y3>div:first-child{grid-column:1/-1}#p-form>.two{grid-template-columns:1fr}
+ .qln{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}.qln .qp{grid-column:1/-1}.qln .lc{grid-column:1/3;text-align:left}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.row .cu{display:none}.brand{font-size:26px}nav{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
 </style>
@@ -127,6 +148,7 @@ fieldset.yield legend{font-weight:800;font-size:14px;padding:0 6px}
   <a class="brand" href="#inicio">CERAS<small>Cotizador</small></a>
   <nav>
     <a href="#inicio" data-v="inicio">Inicio</a>
+    <a href="#cotizaciones" data-v="cotizaciones">Cotizaciones</a>
     <a href="#productos" data-v="productos">Productos</a>
     <a href="#insumos" data-v="insumos">Insumos</a>
   </nav>
@@ -138,7 +160,7 @@ fieldset.yield legend{font-weight:800;font-size:14px;padding:0 6px}
     <h1 class="hello">¿Qué vamos a cotizar hoy?</h1>
     <p class="lede">Lleva tus insumos al día y el costo de cada producto se calcula solo. Paso a paso iremos sumando productos, cotizaciones y la lista del súper.</p>
     <div class="tiles">
-      <a class="tile off" aria-disabled="true"><span class="tag">Paso 3</span>
+      <a class="tile" href="#nueva-cotizacion">
         <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5M12 7v0"/></svg></div>
         <h2>Nueva cotización</h2><p>Numerada, con productos y cantidades.</p></a>
       <a class="tile" href="#nuevo-producto">
@@ -149,10 +171,67 @@ fieldset.yield legend{font-weight:800;font-size:14px;padding:0 6px}
         <h2>Insumos</h2><p>Precios y presentaciones de lo que compras.</p></a>
     </div>
     <div class="stats">
+      <div><b id="s-cot">–</b>cotizaciones abiertas</div>
       <div><b id="s-prod">–</b>productos</div>
       <div><b id="s-total">–</b>insumos</div>
       <div><b id="s-noprice">–</b>sin precio</div>
       <div><b id="s-stale">–</b>por revisar (más de 30 días)</div>
+    </div>
+  </section>
+
+  <section id="v-cotizaciones" class="hidden">
+    <div class="head">
+      <h1>Cotizaciones</h1>
+      <button class="btn pri" id="q-new" type="button" style="margin-left:auto">+ Nueva cotización</button>
+    </div>
+    <div class="tools">
+      <input id="q-q" type="search" placeholder="Buscar: número, cliente…" aria-label="Buscar cotización">
+      <select id="q-fs" aria-label="Filtrar por estado"><option value="abiertas">Abiertas</option><option value="">Todas</option></select>
+    </div>
+    <div class="layout2">
+      <div class="plist" id="q-list"><div class="empty">Cargando cotizaciones…</div></div>
+      <div class="panel" id="q-panel">
+        <div class="qhead">
+          <h2 id="q-title">Nueva cotización</h2>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" id="t-cot" aria-selected="true">Cotización</button>
+            <button type="button" role="tab" id="t-sup" aria-selected="false">Lista del súper</button>
+          </div>
+        </div>
+        <form id="q-form" novalidate>
+          <div class="two">
+            <div><label for="q-client">Cliente</label><input id="q-client" placeholder="Nombre del cliente"></div>
+            <div><label for="q-phone">Teléfono</label><input id="q-phone" type="tel" inputmode="tel" placeholder="809-000-0000"></div>
+          </div>
+          <div class="two">
+            <div><label for="q-date">Fecha del evento</label><input id="q-date" type="date"></div>
+            <div><label for="q-status">Estado</label><select id="q-status"></select></div>
+          </div>
+          <div class="banner hidden" id="q-nac"></div>
+          <h3 class="h3">Productos</h3>
+          <div id="q-lines"></div>
+          <button class="btn" type="button" id="q-add">+ Agregar producto</button>
+          <label for="q-notes">Notas (opcional)</label>
+          <input id="q-notes" placeholder="Decoración, entrega, sabores…">
+          <div class="res" id="q-res" aria-live="polite"></div>
+          <div class="err" id="q-err"></div>
+          <div class="acts">
+            <button class="btn pri" type="submit" id="q-save">Guardar cotización</button>
+            <button class="btn hidden" type="button" id="q-dup">Duplicar</button>
+            <button class="btn danger hidden" type="button" id="q-del" style="margin-left:auto">Eliminar</button>
+          </div>
+          <div class="confirm hidden" id="q-confirm">¿Eliminar esta cotización?
+            <div class="acts"><button class="btn pri" type="button" id="q-yes">Sí, eliminar</button><button class="btn" type="button" id="q-no">No</button></div></div>
+          <div class="meta" id="q-meta"></div>
+        </form>
+        <div id="q-sup" class="hidden">
+          <p class="sub" id="g-sub"></p>
+          <div id="g-list"></div>
+          <div class="res" id="g-res"></div>
+          <div class="acts"><button class="btn pri" type="button" id="g-copy">Copiar lista</button><button class="btn" type="button" id="g-reset">Desmarcar todo</button></div>
+          <textarea id="g-text" class="hidden" readonly rows="8" aria-label="Lista para copiar"></textarea>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -290,8 +369,9 @@ const dateFmt=new Intl.DateTimeFormat("es-DO",{day:"numeric",month:"short",hour:
 // --- routing on #hash ---
 function route(){
   const v=(location.hash.slice(1)||"inicio");
-  const VIEWS=["inicio","productos","insumos"];
-  const view=v==="nuevo-producto"?"productos":VIEWS.includes(v)?v:"inicio";
+  const VIEWS=["inicio","cotizaciones","productos","insumos"];
+  const view=v==="nuevo-producto"?"productos":v==="nueva-cotizacion"?"cotizaciones":VIEWS.includes(v)?v:"inicio";
+  if(v==="nueva-cotizacion"&&typeof qNew==="function")setTimeout(()=>qNew(),0);
   for(const s of VIEWS) $("v-"+s).classList.toggle("hidden",s!==view);
   if(v==="nuevo-producto"&&typeof pNew==="function")setTimeout(()=>pNew(),0);
   document.querySelectorAll("nav a").forEach(a=>a.dataset.v===view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
@@ -779,6 +859,261 @@ $("p-yes").addEventListener("click",async()=>{
 });
 pLoad(null);
 
+// ================= COTIZACIONES =================
+const QSTAT=["Borrador","Enviada","Aceptada","Cancelada"],FROZEN=["Enviada","Aceptada"];
+let quotes=[],qSel=null,qDraft=null,qTab="cot";
+$("q-status").innerHTML=QSTAT.map(s=>`<option>${s}</option>`).join("");
+const qNum=n=>"COT-"+String(n||0).padStart(4,"0");
+function dayText(s){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return"";
+  return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString("es-DO",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+}
+// formas de cotizar un producto según lo que rinde
+function qModes(p){
+  const y=p?.yield||{};
+  return[["tanda","tandas"],y.n>0?["u",y.nombre||"unidades"]:null,y.lb>0?["lb","libras"]:null,y.pax>0?["pax","personas"]:null].filter(Boolean);
+}
+function qFactor(l,p){ // cuántas tandas
+  const y=p.yield||{};
+  if(!(l.qty>0))return 0;
+  return l.mode==="u"?(y.n>0?l.qty/y.n:null):l.mode==="lb"?(y.lb>0?l.qty/y.lb:null):l.mode==="pax"?(y.pax>0?l.qty/y.pax:null):l.qty;
+}
+function qLine(l,frozen){
+  const p=prods.find(x=>x.id===l.producto);
+  if(!p)return{err:"missing",cost:frozen&&l.cost!=null?l.cost:null};
+  const f=qFactor(l,p);if(f==null)return{p,err:"mode"};
+  const c=prodCost(p);const live=c.total*f;
+  return{p,f,live,issues:c.issues,cost:frozen&&l.cost!=null?l.cost:live};
+}
+function qTotals(q){
+  const frozen=!!q.frozenAt;let total=0,issues=0;
+  for(const l of q.lines||[]){const r=qLine(l,frozen);if(r.cost!=null)total+=r.cost;if(r.err||r.issues)issues++}
+  return{total,issues,frozen};
+}
+
+// ---- lista ----
+$("q-q").addEventListener("input",qRenderList);$("q-fs").addEventListener("change",qRenderList);
+function qRenderList(){
+  $("s-cot").textContent=quotes.filter(q=>q.status!=="Cancelada").length;
+  const s=norm($("q-q").value),f=$("q-fs").value;
+  const rows=quotes.filter(q=>(!f||q.status!=="Cancelada")&&(!s||norm(qNum(q.num)+" "+q.client.name+" "+q.client.phone).includes(s))).sort((a,b)=>b.num-a.num);
+  if(!quotes.length){$("q-list").innerHTML=`<div class="empty">Todavía no hay cotizaciones. Crea la primera con el formulario.</div>`;return}
+  if(!rows.length){$("q-list").innerHTML=`<div class="empty">Nada coincide.</div>`;return}
+  $("q-list").innerHTML=rows.map(q=>{const t=qTotals(q);return `<button type="button" class="pcard${q.id===qSel?" sel":""}" data-id="${esc(q.id)}">
+    <div class="rowx"><span class="nm">${esc(qNum(q.num))}</span><span class="st ${esc(q.status)}">${esc(q.status)}</span></div>
+    <div class="rowx"><span>${esc(q.client.name||"Sin cliente")}</span><span class="sub">${esc(dayText(q.eventDate))}</span></div>
+    <div class="rowx"><span class="big">${esc(fmt(t.total))}</span><span class="sub">${q.lines.length} producto${q.lines.length===1?"":"s"}</span></div>
+    ${t.issues?`<div><span class="stale">Falta información</span></div>`:""}</button>`}).join("");
+}
+$("q-list").addEventListener("click",e=>{const b=e.target.closest(".pcard");if(!b)return;const q=quotes.find(x=>x.id===b.dataset.id);if(q){qLoad(q);if(innerWidth<900)$("q-panel").scrollIntoView({behavior:"smooth"})}});
+
+// ---- editor ----
+function qBlank(){return{num:0,client:{name:"",phone:""},eventDate:"",status:"Borrador",notes:"",lines:[{producto:"",qty:0,mode:"tanda",pname:""}],frozenAt:"",compras:{}}}
+function qLoad(q){
+  qSel=q?q.id:null;
+  qDraft=JSON.parse(JSON.stringify(q?{num:q.num,client:q.client,eventDate:q.eventDate,status:q.status,notes:q.notes,lines:q.lines.length?q.lines:qBlank().lines,frozenAt:q.frozenAt,compras:q.compras}:qBlank()));
+  $("q-title").textContent=q?qNum(q.num):"Nueva cotización";
+  $("q-client").value=qDraft.client.name;$("q-phone").value=qDraft.client.phone;$("q-date").value=qDraft.eventDate;
+  $("q-status").value=qDraft.status;$("q-notes").value=qDraft.notes;
+  $("q-dup").classList.toggle("hidden",!q);$("q-del").classList.toggle("hidden",!q||!canWrite);
+  $("q-confirm").classList.add("hidden");$("q-err").textContent="";
+  $("q-meta").textContent=q&&q.updatedAt?"Guardada "+ago(q.updatedAt)+".":"";
+  $("g-text").classList.add("hidden");
+  qRenderLines();qRenderList();gRender();
+}
+function qNew(){qLoad(null);qShowTab("cot");$("q-client").focus()}
+$("q-new").addEventListener("click",qNew);
+function qShowTab(t){qTab=t;$("t-cot").setAttribute("aria-selected",t==="cot");$("t-sup").setAttribute("aria-selected",t==="sup");
+  $("q-form").classList.toggle("hidden",t!=="cot");$("q-sup").classList.toggle("hidden",t!=="sup");if(t==="sup")gRender()}
+$("t-cot").addEventListener("click",()=>qShowTab("cot"));$("t-sup").addEventListener("click",()=>qShowTab("sup"));
+
+function prodOptions(sel,pname){
+  const groups=PCATS.map(c=>[c,prods.filter(p=>p.cat===c).sort((a,b)=>a.name.localeCompare(b.name,"es"))]).filter(g=>g[1].length);
+  return `<option value="">Elige un producto…</option>`+groups.map(([c,list])=>`<optgroup label="${esc(c)}">${list.map(p=>
+    `<option value="${esc(p.id)}"${p.id===sel?" selected":""}>${esc(p.name)}</option>`).join("")}</optgroup>`).join("")
+    +(sel&&!prods.some(p=>p.id===sel)?`<option value="${esc(sel)}" selected>${esc(pname||"Producto eliminado")} (eliminado)</option>`:"");
+}
+function qRenderLines(){
+  $("q-lines").innerHTML=qDraft.lines.map((l,i)=>{
+    const p=prods.find(x=>x.id===l.producto);const modes=qModes(p);
+    if(p&&!modes.some(m=>m[0]===l.mode))l.mode="tanda";
+    return `<div class="qln" data-i="${i}">
+      <select class="qp" aria-label="Producto">${prodOptions(l.producto,l.pname)}</select>
+      <input class="qq" type="number" inputmode="decimal" min="0" step="any" value="${l.qty>0?esc(l.qty):""}" placeholder="Cant." aria-label="Cantidad">
+      <select class="qm" aria-label="Medida">${modes.map(([k,t])=>`<option value="${k}"${k===l.mode?" selected":""}>${esc(t)}</option>`).join("")}</select>
+      <span class="lc"></span>
+      <button type="button" class="x" aria-label="Quitar producto">×</button></div>`}).join("");
+  qRecalc();
+}
+function qRecalc(){
+  const frozen=!!qDraft.frozenAt;
+  qDraft.lines.forEach((l,i)=>{
+    const row=$("q-lines").querySelector(`.qln[data-i="${i}"]`);if(!row)return;
+    const r=qLine(l,frozen);const cell=row.querySelector(".lc");
+    if(!l.producto){cell.textContent="—";return}
+    if(r.err==="missing"){cell.innerHTML=r.cost!=null?`${esc(fmt(r.cost))}<small>producto eliminado</small>`:`<small>producto eliminado</small>`;return}
+    if(r.err==="mode"){cell.innerHTML=`<small>elige otra medida</small>`;return}
+    cell.innerHTML=`<b>${esc(fmt(r.cost))}</b><small>${r.f>0?esc(fmtN(r.f))+" tanda"+(r.f===1?"":"s"):""}${r.issues?" · incompleto":""}</small>`;
+  });
+  const t=qTotals(qDraft);
+  const dateTxt=t.frozen?new Date(qDraft.frozenAt).toLocaleDateString("es-DO",{day:"numeric",month:"short"}):"";
+  $("q-res").innerHTML=`<div>Costo de insumos de la cotización</div><div class="tot">${esc(fmt(t.total))}</div>
+    <div class="per"><span>${t.frozen?`Precios congelados el ${esc(dateTxt)} (cotización ${esc(qDraft.status.toLowerCase())})`:"Con los precios de hoy · se congelan al marcarla Enviada o Aceptada"}</span></div>
+    ${t.frozen?`<div class="acts" style="margin-top:10px"><button type="button" class="btn" id="q-refresh">Recalcular con precios de hoy</button></div>`:""}
+    ${t.issues?`<div class="warn">Hay productos con información incompleta (revisa sus recetas): el total puede quedar corto.</div>`:""}
+    <div class="sub" style="color:inherit;margin-top:8px">Aún sin mano de obra ni gastos generales.</div>`;
+  // ¿hay precios nuevos de Nacional para insumos de esta cotización?
+  const used=new Set();
+  for(const l of qDraft.lines){const p=prods.find(x=>x.id===l.producto);for(const rl of p?.lines||[])used.add(rl.insumo)}
+  const n=items.filter(i=>used.has(i.id)&&nacChange(i)).length;
+  $("q-nac").classList.toggle("hidden",!n);
+  if(n)$("q-nac").innerHTML=`<span>${n} insumo${n===1?"":"s"} de esta cotización ${n===1?"tiene":"tienen"} precio nuevo en Supermercados Nacional.</span>${canWrite&&db?`<button type="button" id="q-apply">Aplicar precios nuevos</button>`:""}`;
+}
+const fmtN=n=>(+n).toLocaleString("es-DO",{maximumFractionDigits:2});
+$("q-nac").addEventListener("click",e=>{if(e.target.id==="q-apply")$("b-sync").click()});
+$("q-res").addEventListener("click",e=>{
+  if(e.target.id!=="q-refresh")return;
+  qDraft.frozenAt="";qFreeze();qRecalc();$("q-meta").textContent="Recalculada con los precios de hoy. Guarda para conservar el cambio.";
+});
+function qFreeze(){ // guarda en cada línea el costo de hoy
+  for(const l of qDraft.lines){const r=qLine(l,false);if(r.live!=null)l.cost=Math.round(r.live*100)/100}
+  qDraft.frozenAt=new Date().toISOString();
+}
+$("q-lines").addEventListener("change",e=>{
+  const row=e.target.closest(".qln");if(!row)return;const l=qDraft.lines[+row.dataset.i];
+  if(e.target.classList.contains("qp")){
+    l.producto=e.target.value;const p=prods.find(x=>x.id===l.producto);l.pname=p?.name||"";delete l.cost;
+    const m=qModes(p);l.mode=m.find(x=>x[0]==="pax")?"pax":m.find(x=>x[0]==="u")?"u":"tanda";
+    qRenderLines();$("q-lines").querySelector(`.qln[data-i="${row.dataset.i}"] .qq`)?.focus();gRender();return;
+  }
+  if(e.target.classList.contains("qm")){l.mode=e.target.value;delete l.cost}
+  qRecalc();gRender();
+});
+$("q-lines").addEventListener("input",e=>{
+  if(!e.target.classList.contains("qq"))return;
+  const l=qDraft.lines[+e.target.closest(".qln").dataset.i];l.qty=parseFloat(e.target.value)||0;delete l.cost;qRecalc();gRender();
+});
+$("q-lines").addEventListener("click",e=>{
+  if(!e.target.classList.contains("x"))return;
+  qDraft.lines.splice(+e.target.closest(".qln").dataset.i,1);
+  if(!qDraft.lines.length)qDraft.lines.push({producto:"",qty:0,mode:"tanda",pname:""});
+  qRenderLines();gRender();
+});
+$("q-add").addEventListener("click",()=>{
+  qDraft.lines.push({producto:"",qty:0,mode:"tanda",pname:""});qRenderLines();
+  const s=$("q-lines").querySelectorAll(".qp");s[s.length-1].focus();
+});
+function qReadHead(){
+  qDraft.client={name:$("q-client").value.trim(),phone:$("q-phone").value.trim()};
+  qDraft.eventDate=$("q-date").value;qDraft.status=$("q-status").value;qDraft.notes=$("q-notes").value.trim();
+}
+["q-client","q-phone","q-date","q-notes"].forEach(id=>$(id).addEventListener("input",qReadHead));
+$("q-status").addEventListener("change",()=>{qReadHead();
+  if(FROZEN.includes(qDraft.status)&&!qDraft.frozenAt)qFreeze();
+  if(qDraft.status==="Borrador"){qDraft.frozenAt="";qDraft.lines.forEach(l=>delete l.cost)}
+  qRecalc();
+});
+$("q-form").addEventListener("submit",async e=>{
+  e.preventDefault();qReadHead();
+  if(!db){$("q-err").textContent="No hay conexión con la base de datos.";return}
+  const lines=qDraft.lines.filter(l=>l.producto&&l.qty>0).map(l=>{const o={producto:l.producto,qty:l.qty,mode:l.mode,pname:l.pname||""};if(qDraft.frozenAt&&l.cost!=null)o.cost=l.cost;return o});
+  if(!lines.length){$("q-err").textContent="Agrega al menos un producto con su cantidad.";return}
+  if(FROZEN.includes(qDraft.status)&&!qDraft.frozenAt)qFreeze();
+  const now=new Date().toISOString();
+  const num=qDraft.num||Math.max(0,...quotes.map(q=>q.num))+1;
+  const old=quotes.find(q=>q.id===qSel);
+  const doc={num,client:qDraft.client,eventDate:qDraft.eventDate,status:qDraft.status,notes:qDraft.notes,lines,
+    frozenAt:qDraft.frozenAt||"",compras:qDraft.compras||{},createdAt:old?.createdAt||now,updatedAt:now,updatedBy:myId||null};
+  $("q-save").disabled=true;$("q-err").textContent="";
+  try{
+    const ref=qSel?db.collection("cotizaciones").doc(qSel):db.collection("cotizaciones").doc();
+    await ref.set(doc);qSel=ref.id;qDraft.num=num;
+    $("q-title").textContent=qNum(num);$("q-dup").classList.remove("hidden");$("q-del").classList.toggle("hidden",!canWrite);
+    $("q-meta").textContent="Guardada.";
+  }catch(err){
+    $("q-err").textContent=err?.code==="invalid_argument"?"No tienes permiso para editar. Pide acceso de Colaborador.":"No se pudo guardar. Intenta de nuevo.";
+  }finally{$("q-save").disabled=false}
+});
+$("q-dup").addEventListener("click",()=>{
+  qReadHead();const c=JSON.parse(JSON.stringify(qDraft));
+  qSel=null;qDraft=c;qDraft.num=0;qDraft.status="Borrador";qDraft.frozenAt="";qDraft.compras={};qDraft.lines.forEach(l=>delete l.cost);
+  $("q-status").value="Borrador";$("q-title").textContent="Nueva cotización (copia)";
+  $("q-dup").classList.add("hidden");$("q-del").classList.add("hidden");$("q-meta").textContent="Copia con precios de hoy. Cambia lo necesario y guarda.";
+  qRenderLines();qRenderList();gRender();
+});
+$("q-del").addEventListener("click",()=>$("q-confirm").classList.remove("hidden"));
+$("q-no").addEventListener("click",()=>$("q-confirm").classList.add("hidden"));
+$("q-yes").addEventListener("click",async()=>{
+  if(!qSel||!db)return;
+  try{await db.collection("cotizaciones").doc(qSel).delete();qLoad(null)}catch(e){$("q-err").textContent="No se pudo eliminar."}
+});
+
+// ---- lista del súper ----
+function gCompute(){
+  const agg=new Map(),missing=new Set();let incomplete=0;
+  for(const l of qDraft.lines){
+    const p=prods.find(x=>x.id===l.producto);if(!p)continue;
+    const f=qFactor(l,p);if(!(f>0))continue;
+    for(const rl of p.lines){
+      const ins=byId(rl.insumo);if(!ins){incomplete++;continue}
+      const r=toInsBase(rl.qty,rl.unit,ins);
+      if(r.need){missing.add(ins.name);continue}
+      const a=agg.get(ins.id)||{ins,base:0};a.base+=r.v*f;agg.set(ins.id,a);
+    }
+  }
+  const rows=[...agg.values()].filter(a=>a.base>0).map(a=>{
+    const ins=a.ins,U=UNITS[ins.unit];
+    const pkgBase=ins.qty>0&&U?ins.qty*U.f:0;
+    const pkgs=pkgBase?Math.max(1,Math.ceil(a.base/pkgBase-1e-9)):0;
+    const pb=perBase(ins);
+    const need=U?a.base/U.f:a.base;
+    return{ins,need,unit:uLabel(need,ins.unit),pkgs,buy:pkgs&&ins.price>0?pkgs*ins.price:null,used:pb!=null?a.base*pb:null};
+  }).sort((x,y)=>CATS.indexOf(x.ins.cat)-CATS.indexOf(y.ins.cat)||x.ins.name.localeCompare(y.ins.name,"es"));
+  return{rows,missing:[...missing],incomplete};
+}
+const uLabel=(n,unit)=>{const l=(UNITS[unit]||{l:unit}).l;return unit==="unidad"&&Math.abs(n-1)>1e-9?"unidades":l};
+const presText=ins=>`${fmtN(ins.qty)} ${uLabel(ins.qty,ins.unit)}`;
+function gRender(){
+  if(qTab!=="sup"||!qDraft)return;
+  const g=gCompute();const done=qDraft.compras||{};
+  $("g-sub").textContent=`${$("q-title").textContent}${qDraft.client.name?" · "+qDraft.client.name:""}${qDraft.eventDate?" · "+dayText(qDraft.eventDate):""} · precios de hoy`;
+  if(!g.rows.length){$("g-list").innerHTML=`<div class="empty">Agrega productos con cantidad a la cotización para ver qué comprar.</div>`;$("g-res").innerHTML="";return}
+  let lastCat="";
+  $("g-list").innerHTML=g.rows.map(r=>{
+    const head=r.ins.cat!==lastCat?`<div class="sub" style="padding-top:10px;font-weight:800">${esc(lastCat=r.ins.cat)}</div>`:"";
+    return head+`<label class="gi${done[r.ins.id]?" done":""}"><input type="checkbox" data-id="${esc(r.ins.id)}"${done[r.ins.id]?" checked":""}>
+      <span><span class="gn nm">${esc(r.ins.name)}</span><br><span class="sub">Necesitas ${esc(fmtN(r.need))} ${esc(r.unit)}${r.pkgs?` · comprar <b>${r.pkgs} × ${esc(presText(r.ins))}</b>`:""}</span>
+      ${r.ins.nac?`<br><span class="sub">${esc(r.ins.nac.n)}</span>`:""}</span>
+      <span class="gc">${r.buy!=null?`<b>${esc(fmt(r.buy))}</b>`:`<span class="stale">Sin precio</span>`}</span></label>`;
+  }).join("");
+  const buy=g.rows.reduce((s,r)=>s+(r.buy||0),0),used=g.rows.reduce((s,r)=>s+(r.used||0),0),left=g.rows.filter(r=>!done[r.ins.id]).length;
+  const noP=g.rows.filter(r=>r.buy==null).length;
+  $("g-res").innerHTML=`<div>Total a comprar (paquetes completos)</div><div class="tot">${esc(fmt(buy))}</div>
+    <div class="per"><span>De eso se usa <b>${esc(fmt(used))}</b> en esta cotización</span><span>${left} de ${g.rows.length} por comprar</span></div>
+    ${noP?`<div class="warn">${noP} insumo${noP===1?"":"s"} sin precio no se cuenta${noP===1?"":"n"} en el total.</div>`:""}
+    ${g.missing.length?`<div class="warn">Falta la equivalencia de: ${esc(g.missing.join(", "))}. Corrígela en la receta.</div>`:""}`;
+}
+$("g-list").addEventListener("change",async e=>{
+  const id=e.target.dataset.id;if(!id)return;
+  qDraft.compras={...(qDraft.compras||{})};
+  if(e.target.checked)qDraft.compras[id]=true;else delete qDraft.compras[id];
+  gRender();
+  if(qSel&&db){try{await db.collection("cotizaciones").doc(qSel).update({compras:qDraft.compras})}catch(err){}}
+});
+$("g-reset").addEventListener("click",async()=>{
+  qDraft.compras={};gRender();
+  if(qSel&&db){try{await db.collection("cotizaciones").doc(qSel).update({compras:{}})}catch(err){}}
+});
+$("g-copy").addEventListener("click",async()=>{
+  const g=gCompute();
+  const txt=[`Lista del súper · ${$("g-sub").textContent}`,"",
+    ...g.rows.map(r=>`${qDraft.compras?.[r.ins.id]?"✓":"•"} ${r.ins.name}: ${fmtN(r.need)} ${r.unit}${r.pkgs?` → ${r.pkgs} × ${presText(r.ins)}`:""}${r.buy!=null?` (${fmt(r.buy)})`:""}`),
+    "",`Total estimado: ${fmt(g.rows.reduce((s,r)=>s+(r.buy||0),0))}`].join("\n");
+  try{await navigator.clipboard.writeText(txt);status("Lista copiada. Pégala en WhatsApp o en tus notas.");setTimeout(()=>status(""),4000);$("g-text").classList.add("hidden")}
+  catch(e){const t=$("g-text");t.value=txt;t.classList.remove("hidden");t.select();status("No se pudo copiar solo: selecciona el texto de abajo y cópialo.")}
+});
+qLoad(null);
+
 // --- data ---
 let myId=null;
 (async()=>{
@@ -800,6 +1135,7 @@ let myId=null;
     // los precios cambiaron: recalcular productos (sin rehacer las líneas si alguien está escribiendo en ellas)
     pRenderList();
     if(!$("p-lines").contains(document.activeElement))pRenderLines();else pRecalc();
+    qRenderList();qRecalc();gRender();
   },err=>{clearTimeout(timer);status("No se pudieron cargar los insumos. Recarga la página más tarde.")});
   db.collection("productos").onSnapshot(snap=>{
     prods=snap.docs.map(d=>{const x=d.data()||{};const y=x.yield&&typeof x.yield==="object"?x.yield:{};
@@ -808,7 +1144,18 @@ let myId=null;
         lines:Array.isArray(x.lines)?x.lines.filter(l=>l&&typeof l.insumo==="string").map(l=>({insumo:l.insumo,qty:+l.qty||0,unit:UNITS[l.unit]?l.unit:"g"})):[]}});
     if(pSel&&!prods.some(p=>p.id===pSel))pLoad(null);
     pRenderList();
+    qRenderList();if(!$("q-lines").contains(document.activeElement))qRenderLines();else qRecalc();gRender();
   },()=>{$("p-list").innerHTML=`<div class="empty">No se pudieron cargar los productos.</div>`});
+  db.collection("cotizaciones").onSnapshot(snap=>{
+    quotes=snap.docs.map(d=>{const x=d.data()||{};const c=x.client&&typeof x.client==="object"?x.client:{};
+      return{id:d.id,num:+x.num||0,client:{name:String(c.name||""),phone:String(c.phone||"")},eventDate:typeof x.eventDate==="string"?x.eventDate:"",
+        status:QSTAT.includes(x.status)?x.status:"Borrador",notes:String(x.notes||""),frozenAt:typeof x.frozenAt==="string"?x.frozenAt:"",
+        createdAt:x.createdAt||"",updatedAt:x.updatedAt||"",
+        compras:x.compras&&typeof x.compras==="object"?Object.fromEntries(Object.keys(x.compras).map(k=>[k,true])):{},
+        lines:Array.isArray(x.lines)?x.lines.filter(l=>l&&typeof l.producto==="string").map(l=>{const o={producto:l.producto,qty:+l.qty||0,
+          mode:["tanda","u","lb","pax"].includes(l.mode)?l.mode:"tanda",pname:String(l.pname||"")};if(typeof l.cost==="number")o.cost=l.cost;return o}):[]}});
+    qRenderList();
+  },()=>{$("q-list").innerHTML=`<div class="empty">No se pudieron cargar las cotizaciones.</div>`});
   db.doc("config/catalogo").onSnapshot(s=>{
     const x=s.exists?s.data():null;
     catReq=x&&typeof x.at==="string"?{at:x.at}:null;
