@@ -10,7 +10,7 @@ Cotizador para CERAS, repostería y servicio de catering. Calcula el precio de c
 
 - Una sola página: `index.html` (HTML, CSS y JavaScript, sin dependencias ni paso de compilación).
 - Se publica como un *artifact* de claude.ai. Los datos viven en la base de datos del artifact, no en el código, así que publicar una versión nueva no borra nada.
-- Navegación por `#hash`: `#inicio`, `#insumos` (más vistas en los próximos pasos).
+- Navegación por `#hash`: `#inicio`, `#productos`, `#nuevo-producto` (abre Productos con el formulario en blanco), `#insumos`.
 
 ## Precios de Supermercados Nacional
 
@@ -26,21 +26,24 @@ Cotizador para CERAS, repostería y servicio de catering. Calcula el precio de c
 | Colección | Qué guarda | Campos |
 |---|---|---|
 | `insumos` | Lo que se compra | `name`, `cat`, `qty` (tamaño de la presentación), `unit`, `price` (RD$ por presentación), `brand`, `updatedAt`, `prevPrice`, `updatedBy`, `nac` (enlace a Nacional: `s` SKU, `n` nombre, `u` ruta) |
-| `productos` *(paso 2)* | Producto final y lo que rinde una tanda | nombre, rendimiento (unidades, libras, personas) |
-| líneas de receta *(paso 2)* | Qué insumo y cuánto lleva cada producto | insumo, cantidad, unidad |
+| `productos` | Producto final, lo que rinde una tanda y su receta | `name`, `cat`, `yield` (`n` unidades, `nombre` de la unidad, `lb` peso total, `pax` porciones), `lines` (lista de `{insumo, qty, unit}`), `notes`, `updatedAt`, `updatedBy` |
 | `cotizaciones` *(paso 3)* | Número, cliente, fecha, estado | |
 | líneas de cotización *(paso 3)* | Producto, cantidad, unidad, precio | |
 
 El precio de cada insumo vive en un solo lugar: si sube la harina, se recalculan todos los productos que la usan.
 
-**Unidades.** Cada unidad se convierte a una base: gramos (peso), mililitros (volumen) o unidades (conteo). Por ejemplo `lb` = 453.592 g, `taza` = 236.588 ml, `cartón` = 30 unidades.
+**Unidades.** Cada unidad se convierte a una base: gramos (peso), mililitros (volumen) o unidades (conteo). Por ejemplo `lb` = 453.592 g, `taza` = 236.588 ml, `cda` = 14.787 ml, `cdta` = 4.929 ml, `cartón` = 30 unidades.
+
+**Equivalencias.** Si la receta usa tazas o unidades y el insumo se compra por peso (o al revés), el insumo necesita `gTaza` (cuánto pesa 1 taza, en gramos) o `gUnidad` (cuánto pesa 1 unidad). La receta las pide en línea y sugiere valores típicos (harina 125 g/taza, azúcar 200, huevo 50 g, etc.).
+
+**Costos de un producto.** Se calculan en vivo con los precios actuales de los insumos (no se guardan), así que si sube un insumo, sube el producto. Se muestran por tanda, por unidad, por libra y por persona. Las líneas sin precio o sin equivalencia se marcan y no se cuentan.
 
 ## Plan por pasos
 
 1. **Insumos:** lista con precio, presentación y costo por unidad. ✅ Hecho
    - Enlace con Supermercados Nacional y botón **Actualizar precios**. ✅ Hecho
    - En las cotizaciones (paso 3) se usará el precio del último catálogo al elegir un producto.
-2. **Agregar producto:** receta con sus insumos y rendimiento; costo por lb, por persona y por unidad.
+2. **Agregar producto:** receta con sus insumos y rendimiento; costo por lb, por persona y por unidad. ✅ Hecho
 3. **Cotizaciones:** cotización numerada con productos y cantidades, totales, lista de guardadas.
 4. **Lista del súper:** total de cada insumo que lleva una cotización y su costo.
 5. **Más adelante:** mano de obra (monto fijo por producto o cantidad), gastos generales (gas, combustible, electricidad, empaques), imprimir o compartir cotizaciones, datos del cliente, descuentos.
