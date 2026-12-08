@@ -18,7 +18,7 @@ Cotizador para CERAS, repostería y servicio de catering. Calcula el precio de c
 - Usa la API de catálogo de la tienda (`POST /graphql`), con pausas entre pedidos. Tarda cerca de 1.5 minutos.
 - `catalogo.json` se publica junto con la página. La página no puede conectarse a otros sitios, así que siempre usa el último catálogo publicado.
 - En **Insumos**, cada insumo se enlaza a un producto de Nacional (buscador dentro del formulario). El botón **Actualizar precios** pone en todos los insumos enlazados el precio y la presentación del catálogo más reciente.
-- Para refrescar el catálogo: correr el script y volver a publicar `catalogo.json` (ver CLAUDE.md).
+- Para refrescar el catálogo: botón **Actualizar catálogo** en Insumos (solo dueña/dueño y Editores). Le envía un comentario a Claude, que corre el script, publica `catalogo.json` y responde en el comentario. La barra muestra la fecha de la última actualización y si hay un pedido en curso. También se puede pedir en una sesión de Claude Code abierta sobre este repositorio.
 - Aviso: los términos de uso de Nacional prohíben usar su contenido con fines comerciales sin un acuerdo por escrito. La dueña o el dueño decidió usarlo como herramienta interna.
 
 ## Modelo de datos

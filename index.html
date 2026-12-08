@@ -137,6 +137,7 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
     </div>
     <div class="sync hidden" id="sync">
       <p id="sync-t"></p>
+      <button class="btn hidden" type="button" id="b-cat" title="Pide a Claude descargar los precios de hoy de Supermercados Nacional">Actualizar catálogo</button>
       <button class="btn" type="button" id="b-sync" disabled>Actualizar precios</button>
     </div>
     <div class="tools">
@@ -319,7 +320,13 @@ function syncBar(){
   const linked=items.filter(i=>i.nac).length;
   const pend=items.map(nacChange).filter(Boolean);
   $("sync").classList.remove("hidden");
-  $("sync-t").innerHTML=`Catálogo de Supermercados Nacional del <b>${esc(dateFmt.format(new Date(catalog.fecha)))}</b> · ${esc(catalog.productos.length.toLocaleString("es-DO"))} productos · ${linked} de ${items.length} insumos enlazados`;
+  const req=pending(); // pedido en curso (máx. 30 min)
+  $("sync-t").innerHTML=`Precios de Supermercados Nacional · última actualización: <b>${esc(dateFmt.format(new Date(catalog.fecha)))}</b> (${esc(ago(catalog.fecha))})<br>${esc(catalog.productos.length.toLocaleString("es-DO"))} productos · ${linked} de ${items.length} insumos enlazados`
+    +(req?`<br><span class="stale">Descargando precios nuevos, pedido a las ${esc(timeFmt.format(new Date(catReq.at)))} · tarda unos minutos</span>`:"");
+  const bc=$("b-cat");
+  bc.classList.toggle("hidden",!canAsk);
+  bc.disabled=!!req||asking;
+  bc.textContent=asking?"Enviando…":req?"Pedido en curso…":"Actualizar catálogo";
   const b=$("b-sync");
   b.disabled=busy||!pend.length||!canWrite||!db;
   b.textContent=busy?"Actualizando…":pend.length?`Actualizar precios (${pend.length})`:"Precios al día";
@@ -340,6 +347,47 @@ $("b-sync").addEventListener("click",async()=>{
   setTimeout(()=>status(""),6000);
   syncBar();
 });
+// --- Actualizar catálogo: le pide a Claude, por un comentario, descargar precios nuevos ---
+let comments=null,canAsk=false,asking=false,catReq=null,poll=null;
+// hay un pedido más nuevo que el catálogo, de hace menos de 30 minutos
+function pending(){
+  if(!catReq||!catalog)return false;
+  const t=Date.parse(catReq.at),c=Date.parse(catalog.fecha);
+  return t>c&&Date.now()-t<30*60e3;
+}
+const timeFmt=new Intl.DateTimeFormat("es-DO",{hour:"numeric",minute:"2-digit",timeZone:"America/Santo_Domingo"});
+async function initAsk(){
+  try{comments=await claude.use("comments")}catch(e){comments=null}
+  if(!comments)return;
+  try{canAsk=(await comments.canSendToClaude())==="available"}catch(e){canAsk=false}
+  syncBar();
+}
+$("b-cat").addEventListener("click",async()=>{
+  if(!comments||asking)return;
+  asking=true;syncBar();
+  try{
+    if((await comments.canSendToClaude())!=="available"){status("Claude no está disponible para recibir el pedido ahora. Intenta más tarde.");return}
+    const anchor=await comments.anchorFor($("sync"));
+    await comments.sendToClaude({anchor,text:"Actualiza el catálogo de Supermercados Nacional: corre scripts/nacional_catalogo.py, publica catalogo.json y avísame aquí cuando esté listo."});
+    const at=new Date().toISOString();catReq={at};
+    if(db){try{await db.doc("config/catalogo").set({at,by:myId||null})}catch(e){}}
+    status("Pedido enviado a Claude. Los precios nuevos aparecerán aquí en unos minutos; también te responderá en los comentarios.");
+    watchCatalog();
+  }catch(e){
+    status(e?.code==="consent_required"?"Para enviar el pedido, permite que la página comente en tu nombre.":
+      e?.code==="claude_unavailable"?"Claude no está disponible ahora; no se envió nada. Intenta más tarde.":"No se pudo enviar el pedido. Intenta de nuevo.");
+  }finally{asking=false;syncBar()}
+});
+// mientras haya un pedido, revisa cada minuto si ya llegó un catálogo nuevo
+function watchCatalog(){
+  if(poll)return;let n=0;
+  poll=setInterval(async()=>{
+    n++;const before=catalog?.fecha;
+    await loadCatalog();
+    if(catalog?.fecha!==before){status("Llegó el catálogo nuevo. Usa «Actualizar precios» para aplicarlo a tus insumos.");clearInterval(poll);poll=null}
+    else if(n>=20){clearInterval(poll);poll=null}
+  },60e3);
+}
 async function loadCatalog(){
   try{
     const r=await fetch("catalogo.json",{cache:"no-cache"});
@@ -459,6 +507,13 @@ let myId=null;
     if(sel&&!items.some(i=>i.id===sel))fillForm(null);
     chips();render();stats();syncBar();
   },err=>{clearTimeout(timer);status("No se pudieron cargar los insumos. Recarga la página más tarde.")});
+  db.doc("config/catalogo").onSnapshot(s=>{
+    const x=s.exists?s.data():null;
+    catReq=x&&typeof x.at==="string"?{at:x.at}:null;
+    if(pending())watchCatalog();
+    syncBar();
+  },()=>{});
+  initAsk();
 })();
 }
 </script>
