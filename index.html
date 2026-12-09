@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CERAS Quote Tool</title>
-<meta name="claude:search" content="Cotizador para una repostería y servicio de catering. Se mantiene una lista de insumos (harina, azúcar, huevos, empaques) con su presentación y precio en pesos dominicanos, y el costo por libra, onza, taza o unidad se calcula solo. Las cotizaciones numeradas suman productos por tanda, unidad, libra o persona, y generan la lista del súper con los paquetes a comprar. Los productos finales se arman con su receta (insumos en libras, gramos, tazas, cucharadas o unidades) y lo que rinde una tanda, y muestran el costo por tanda, por unidad, por libra y por persona. Cada insumo se puede enlazar a un producto de Supermercados Nacional y actualizar su precio con un botón. Pantalla de inicio con menú, buscador y filtros por categoría.">
+<meta name="claude:search" content="Cotizador para una repostería y servicio de catering. Se mantiene una lista de insumos (harina, azúcar, huevos, empaques) con su presentación y precio en pesos dominicanos, y el costo por libra, onza, taza o unidad se calcula solo. Las cotizaciones numeradas suman productos por tanda, unidad, libra o persona, y generan la lista del súper con los paquetes a comprar. Los productos finales se arman con su receta (insumos en libras, gramos, tazas, cucharadas o unidades) y lo que rinde una tanda, y muestran el costo por tanda, por unidad, por libra y por persona. Cada insumo se puede enlazar a un producto de Supermercados Nacional o La Sirena, comparar el precio por libra entre tiendas y actualizar su precio con un botón. Pantalla de inicio con menú, buscador y filtros por categoría.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
 <style>
@@ -91,6 +91,8 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
 .nlink{margin-top:10px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .nlink a{color:var(--acc);font-weight:700}
 .badge{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;border-radius:6px;background:var(--band);color:var(--bandink);vertical-align:1px}
+.badge.st-S{background:#fde2e4;color:#8a1c2b}
+.nsearch{display:flex;gap:8px}.nsearch input{flex:1;min-width:0}.nsearch select{width:auto;flex:none}
 .sale{color:light-dark(#2f7d4f,#7fd6a0);font-weight:700}
 .eq{margin-top:12px}.eq summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px;display:flex;align-items:center}
 .eq p{margin:4px 0 0}
@@ -288,7 +290,7 @@ fieldset.yield legend{font-weight:800;font-size:14px;padding:0 6px}
     </div>
     <div class="sync hidden" id="sync">
       <p id="sync-t"></p>
-      <button class="btn hidden" type="button" id="b-cat" title="Pide a Claude descargar los precios de hoy de Supermercados Nacional">Actualizar catálogo</button>
+      <button class="btn hidden" type="button" id="b-cat" title="Pide a Claude descargar los precios de hoy de Supermercados Nacional y La Sirena">Actualizar catálogo</button>
       <button class="btn" type="button" id="b-sync" disabled>Actualizar precios</button>
     </div>
     <div class="tools">
@@ -307,8 +309,9 @@ fieldset.yield legend{font-weight:800;font-size:14px;padding:0 6px}
         <label for="f-name">Nombre</label>
         <input id="f-name" required placeholder="Harina de trigo todo uso">
         <div class="nac hidden" id="nac">
-          <label for="n-q">Buscar en Supermercados Nacional</label>
-          <input id="n-q" type="search" placeholder="Ej. harina de trigo 5 lb" autocomplete="off">
+          <label for="n-q">Buscar en supermercados</label>
+          <div class="nsearch"><input id="n-q" type="search" placeholder="Ej. harina de trigo 5 lb" autocomplete="off">
+          <select id="n-t" aria-label="Tienda"><option value="">Todas</option><option value="N">Nacional</option><option value="S">La Sirena</option></select></div>
           <div class="nres" id="n-res" aria-live="polite"></div>
           <div class="nlink hidden" id="n-link"></div>
         </div>
@@ -361,9 +364,12 @@ const $=id=>document.getElementById(id);
 const DAY=864e5;
 
 let db=null,user=null,canWrite=true,items=[],sel=null,cat="Todas",names={};
-let catalog=null,bySku=new Map(),link=null,busy=false; // catálogo de Nacional y enlace del formulario
-const NAC="https://supermercadosnacional.com/";
-const nacUrl=u=>/^[a-z0-9][a-z0-9._\/-]*$/i.test(u||"")?NAC+u:NAC;
+let catalog=null,bySku=new Map(),link=null,busy=false; // catálogo de supermercados y enlace del formulario
+// tiendas del catálogo: N = Nacional, S = La Sirena (sus códigos empiezan con "S")
+const STORES={N:{name:"Nacional",full:"Supermercados Nacional",base:"https://supermercadosnacional.com/"},
+  S:{name:"La Sirena",full:"La Sirena",base:"https://www.sirena.do/"}};
+const storeOf=s=>/^S/.test(String(s||""))?"S":"N";
+const nacUrl=(u,s)=>{const b=STORES[storeOf(s)].base;return /^[a-z0-9][a-z0-9._\/-]*$/i.test(u||"")?b+u:b};
 const dateFmt=new Intl.DateTimeFormat("es-DO",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"America/Santo_Domingo"});
 
 // --- routing on #hash ---
@@ -437,14 +443,15 @@ function fillForm(it){
   showMeta(it);updCalc();render();
 }
 
-// --- Supermercados Nacional: búsqueda y enlace ---
+// --- Supermercados (Nacional y La Sirena): búsqueda y enlace ---
 const stem=w=>w.length>3?w.replace(/(es|s)$/,""):w;
 const toks=s=>norm(s).split(/[^a-z0-9.]+/).filter(Boolean).map(stem);
-function nacSearch(q,n=8){
+function nacSearch(q,n=10){
   if(!catalog)return[];
   const qt=[...new Set(toks(q))];if(!qt.length)return[];
-  const need=Math.max(1,Math.ceil(qt.length/2)),out=[];
+  const need=Math.max(1,Math.ceil(qt.length/2)),out=[],only=$("n-t").value;
   for(const p of catalog.productos){
+    if(only&&p.t!==only)continue;
     const hit=qt.filter(t=>p._t.some(w=>w.startsWith(t)));
     if(hit.length<need||!hit.includes(qt[0]))continue; // la primera palabra (ej. "harina") debe estar
     const sc=hit.length*10+qt.filter(t=>p._t.includes(t)).length*2+(p._t[0]===qt[0]?3:0)-p.n.length/60-(p.x?4:0)+(p.q?1:0);
@@ -457,8 +464,10 @@ function nacResults(){
   const box=$("n-res");const q=$("n-q").value.trim();
   if(!catalog||!q){box.innerHTML="";return}
   const r=nacSearch(q);
-  box.innerHTML=r.length?r.map(p=>`<button type="button" data-s="${esc(p.s)}"><span>${esc(p.n)}<br><span class="hint">${esc(sizeText(p))}${p.x?" · agotado":""}</span></span>
-    <span class="pp">${esc(fmt(p.p))}${p.r?`<br><span class="hint sale">oferta · antes ${esc(fmt(p.r))}</span>`:""}</span></button>`).join("")
+  box.innerHTML=r.length?r.map(p=>{
+    const per=p.q&&UNITS[p.m]?costLine({qty:p.q,unit:p.m,price:p.p}).split(" · ")[0]:""; // para comparar tiendas
+    return `<button type="button" data-s="${esc(p.s)}"><span><span class="badge st-${p.t}">${esc(STORES[p.t].name)}</span> ${esc(p.n)}<br><span class="hint">${esc(sizeText(p))}${per?" · "+esc(per):""}${p.x?" · agotado":""}</span></span>
+    <span class="pp">${esc(fmt(p.p))}${p.r?`<br><span class="hint sale">oferta · antes ${esc(fmt(p.r))}</span>`:""}</span></button>`}).join("")
     :`<div class="hint">No se encontró en el catálogo. Prueba con otra palabra.</div>`;
 }
 function nacLink(){
@@ -466,8 +475,9 @@ function nacLink(){
   if(!link){el.classList.add("hidden");el.textContent="";return}
   const p=bySku.get(link.s);
   el.classList.remove("hidden");
-  el.innerHTML=`<span class="badge">Nacional</span> <span>${esc(link.n)}${p?" · "+esc(fmt(p.p)):" · ya no aparece en el catálogo"}</span>
-    <a href="${esc(nacUrl(link.u))}" target="_blank" rel="noopener">Ver en Nacional</a>
+  const st=STORES[storeOf(link.s)];
+  el.innerHTML=`<span class="badge st-${storeOf(link.s)}">${esc(st.name)}</span> <span>${esc(link.n)}${p?" · "+esc(fmt(p.p)):" · ya no aparece en el catálogo"}</span>
+    <a href="${esc(nacUrl(link.u,link.s))}" target="_blank" rel="noopener">Ver en ${esc(st.name)}</a>
     <button type="button" class="linkbtn" id="n-unlink">Quitar enlace</button>`;
 }
 function choose(s){
@@ -476,11 +486,12 @@ function choose(s){
   if(!$("f-name").value.trim())$("f-name").value=p.n;
   if(p.q&&UNITS[p.m]){$("f-qty").value=p.q;$("f-unit").value=p.m}
   $("f-price").value=p.p;
-  if(!$("f-brand").value.trim())$("f-brand").value="Supermercados Nacional";
+  const bv=$("f-brand").value.trim();
+  if(!bv||Object.values(STORES).some(x=>x.full===bv))$("f-brand").value=STORES[p.t].full;
   $("n-q").value="";nacResults();nacLink();updCalc();
   $("f-err").textContent=p.q?"":"Revisa la presentación: el nombre del producto no la indica.";
 }
-$("n-q").addEventListener("input",nacResults);
+$("n-q").addEventListener("input",nacResults);$("n-t").addEventListener("change",nacResults);
 $("n-res").addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(b)choose(b.dataset.s)});
 $("n-link").addEventListener("click",e=>{if(e.target.id==="n-unlink"){link=null;nacLink()}});
 
@@ -498,7 +509,9 @@ function syncBar(){
   const pend=items.map(nacChange).filter(Boolean);
   $("sync").classList.remove("hidden");
   const req=pending(); // pedido en curso (máx. 30 min)
-  $("sync-t").innerHTML=`Precios de Supermercados Nacional · última actualización: <b>${esc(dateFmt.format(new Date(catalog.fecha)))}</b> (${esc(ago(catalog.fecha))})<br>${esc(catalog.productos.length.toLocaleString("es-DO"))} productos · ${linked} de ${items.length} insumos enlazados`
+  const per=Object.keys(STORES).map(k=>{const n=catalog.productos.filter(p=>p.t===k).length;const t=catalog.tiendas?.[k];
+    return n?`${STORES[k].name}: ${n.toLocaleString("es-DO")}${t&&t.ok===false?" (catálogo anterior)":""}`:""}).filter(Boolean).join(" · ");
+  $("sync-t").innerHTML=`Precios de supermercados · última actualización: <b>${esc(dateFmt.format(new Date(catalog.fecha)))}</b> (${esc(ago(catalog.fecha))})<br>${esc(per)} productos · ${linked} de ${items.length} insumos enlazados`
     +(req?`<br><span class="stale">Descargando precios nuevos, pedido a las ${esc(timeFmt.format(new Date(catReq.at)))} · tarda unos minutos</span>`:"");
   const bc=$("b-cat");
   bc.classList.toggle("hidden",!canAsk);
@@ -520,7 +533,7 @@ $("b-sync").addEventListener("click",async()=>{
     try{await db.collection("insumos").doc(it.id).update(upd);ok++}catch(e){fail++}
   }
   busy=false;
-  status(fail?`Se actualizaron ${ok} insumos; ${fail} no se pudieron guardar. Intenta de nuevo.`:`Listo: ${ok} insumo${ok===1?"":"s"} al precio de Nacional del ${dateFmt.format(new Date(catalog.fecha)).replace(/\.$/,"")}.`);
+  status(fail?`Se actualizaron ${ok} insumos; ${fail} no se pudieron guardar. Intenta de nuevo.`:`Listo: ${ok} insumo${ok===1?"":"s"} al precio del supermercado del ${dateFmt.format(new Date(catalog.fecha)).replace(/\.$/,"")}.`);
   setTimeout(()=>status(""),6000);
   syncBar();
 });
@@ -545,7 +558,7 @@ $("b-cat").addEventListener("click",async()=>{
   try{
     if((await comments.canSendToClaude())!=="available"){status("Claude no está disponible para recibir el pedido ahora. Intenta más tarde.");return}
     const anchor=await comments.anchorFor($("sync"));
-    await comments.sendToClaude({anchor,text:"Actualiza el catálogo de Supermercados Nacional: corre scripts/nacional_catalogo.py, publica catalogo.json y avísame aquí cuando esté listo."});
+    await comments.sendToClaude({anchor,text:"Actualiza el catálogo de precios (Supermercados Nacional y La Sirena): corre scripts/catalogo.py, publica catalogo.json y avísame aquí cuando esté listo."});
     const at=new Date().toISOString();catReq={at};
     if(db){try{await db.doc("config/catalogo").set({at,by:myId||null})}catch(e){}}
     status("Pedido enviado a Claude. Los precios nuevos aparecerán aquí en unos minutos; también te responderá en los comentarios.");
@@ -571,7 +584,7 @@ async function loadCatalog(){
     if(!r.ok)throw new Error(r.status);
     const d=await r.json();
     if(!Array.isArray(d?.productos))throw new Error("formato");
-    d.productos=d.productos.filter(p=>p&&typeof p.s==="string"&&typeof p.n==="string"&&+p.p>0).map(p=>({s:p.s,n:p.n,p:+p.p,r:+p.r||0,
+    d.productos=d.productos.filter(p=>p&&typeof p.s==="string"&&typeof p.n==="string"&&+p.p>0).map(p=>({s:p.s,t:storeOf(p.s),n:p.n,p:+p.p,r:+p.r||0,
       q:+p.q||0,m:String(p.m||""),c:String(p.c||""),u:String(p.u||""),x:!!p.x,_t:toks(p.n)}));
     catalog=d;bySku=new Map(d.productos.map(p=>[p.s,p]));
     $("nac").classList.remove("hidden");
@@ -647,8 +660,8 @@ function render(){
     const pres=`${(+i.qty).toLocaleString("es-DO")} ${u.l}`;
     const trend=i.prevPrice>0&&i.price!==i.prevPrice?(i.price>i.prevPrice?`<span class="up" title="Subió">▲</span>`:`<span class="down" title="Bajó">▼</span>`):"";
     const nc=nacChange(i);
-    const nacTxt=i.nac?` <span class="badge" title="${esc(i.nac.n)}">Nacional</span>`:"";
-    const newP=nc&&"price" in nc.ch?`<div class="sub"><span class="stale">Nacional: ${esc(fmt(nc.ch.price))}</span></div>`:"";
+    const nacTxt=i.nac?` <span class="badge st-${storeOf(i.nac.s)}" title="${esc(i.nac.n)}">${esc(STORES[storeOf(i.nac.s)].name)}</span>`:"";
+    const newP=nc&&"price" in nc.ch?`<div class="sub"><span class="stale">${esc(STORES[storeOf(i.nac.s)].name)}: ${esc(fmt(nc.ch.price))}</span></div>`:"";
     return `<div class="row${i.id===sel?" sel":""}" tabindex="0" role="button" data-id="${esc(i.id)}">
       <div><div class="nm">${esc(i.name)}${nacTxt}</div><div class="sub">${esc(pres)}${i.brand?" · "+esc(i.brand):""}</div>${newP}</div>
       <div class="cu sub">${costLine(i)?costLine(i).split(" · ").map(t=>`<span style="white-space:nowrap">${esc(t)}</span>`).join("<br>"):"—"}</div>
@@ -962,12 +975,12 @@ function qRecalc(){
     ${t.frozen?`<div class="acts" style="margin-top:10px"><button type="button" class="btn" id="q-refresh">Recalcular con precios de hoy</button></div>`:""}
     ${t.issues?`<div class="warn">Hay productos con información incompleta (revisa sus recetas): el total puede quedar corto.</div>`:""}
     <div class="sub" style="color:inherit;margin-top:8px">Aún sin mano de obra ni gastos generales.</div>`;
-  // ¿hay precios nuevos de Nacional para insumos de esta cotización?
+  // ¿hay precios nuevos del supermercado para insumos de esta cotización?
   const used=new Set();
   for(const l of qDraft.lines){const p=prods.find(x=>x.id===l.producto);for(const rl of p?.lines||[])used.add(rl.insumo)}
   const n=items.filter(i=>used.has(i.id)&&nacChange(i)).length;
   $("q-nac").classList.toggle("hidden",!n);
-  if(n)$("q-nac").innerHTML=`<span>${n} insumo${n===1?"":"s"} de esta cotización ${n===1?"tiene":"tienen"} precio nuevo en Supermercados Nacional.</span>${canWrite&&db?`<button type="button" id="q-apply">Aplicar precios nuevos</button>`:""}`;
+  if(n)$("q-nac").innerHTML=`<span>${n} insumo${n===1?"":"s"} de esta cotización ${n===1?"tiene":"tienen"} precio nuevo en el supermercado.</span>${canWrite&&db?`<button type="button" id="q-apply">Aplicar precios nuevos</button>`:""}`;
 }
 const fmtN=n=>(+n).toLocaleString("es-DO",{maximumFractionDigits:2});
 $("q-nac").addEventListener("click",e=>{if(e.target.id==="q-apply")$("b-sync").click()});
@@ -1083,7 +1096,7 @@ function gRender(){
     const head=r.ins.cat!==lastCat?`<div class="sub" style="padding-top:10px;font-weight:800">${esc(lastCat=r.ins.cat)}</div>`:"";
     return head+`<label class="gi${done[r.ins.id]?" done":""}"><input type="checkbox" data-id="${esc(r.ins.id)}"${done[r.ins.id]?" checked":""}>
       <span><span class="gn nm">${esc(r.ins.name)}</span><br><span class="sub">Necesitas ${esc(fmtN(r.need))} ${esc(r.unit)}${r.pkgs?` · comprar <b>${r.pkgs} × ${esc(presText(r.ins))}</b>`:""}</span>
-      ${r.ins.nac?`<br><span class="sub">${esc(r.ins.nac.n)}</span>`:""}</span>
+      ${r.ins.nac?`<br><span class="sub">${esc(STORES[storeOf(r.ins.nac.s)].name)}: ${esc(r.ins.nac.n)}</span>`:""}</span>
       <span class="gc">${r.buy!=null?`<b>${esc(fmt(r.buy))}</b>`:`<span class="stale">Sin precio</span>`}</span></label>`;
   }).join("");
   const buy=g.rows.reduce((s,r)=>s+(r.buy||0),0),used=g.rows.reduce((s,r)=>s+(r.used||0),0),left=g.rows.filter(r=>!done[r.ins.id]).length;

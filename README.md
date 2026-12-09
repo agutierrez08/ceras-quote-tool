@@ -12,20 +12,22 @@ Cotizador para CERAS, repostería y servicio de catering. Calcula el precio de c
 - Se publica como un *artifact* de claude.ai. Los datos viven en la base de datos del artifact, no en el código, así que publicar una versión nueva no borra nada.
 - Navegación por `#hash`: `#inicio`, `#cotizaciones`, `#nueva-cotizacion`, `#productos`, `#nuevo-producto` (abre Productos con el formulario en blanco), `#insumos`.
 
-## Precios de Supermercados Nacional
+## Precios de supermercados (Nacional y La Sirena)
 
-- `scripts/nacional_catalogo.py` descarga unos 1,500 productos de las secciones que usa una repostería (repostería, azúcares, aceites, lácteos y huevos, frutas y vegetales, especias, chocolates, frutos secos, desechables y empaques) y escribe `catalogo.json`: código (SKU), nombre, precio, precio regular si está en oferta, presentación leída del nombre y enlace.
-- Usa la API de catálogo de la tienda (`POST /graphql`), con pausas entre pedidos. Tarda cerca de 1.5 minutos.
+- `scripts/catalogo.py` descarga los productos de las secciones que usa una repostería (repostería, azúcares, aceites, lácteos y huevos, frutas y vegetales, especias, chocolates, frutos secos, desechables y empaques) de las dos tiendas y escribe un solo `catalogo.json`: código, tienda (`t`: `N` o `S`), nombre, precio, precio regular si está en oferta, presentación leída del nombre y enlace. Unos 1,500 productos de Nacional y 2,250 de La Sirena.
+- Supermercados Nacional: API de catálogo `POST /graphql`. La Sirena: API de catálogo `GET /api/catalog_system/pub/products/search` (50 productos por pedido). Pausas entre pedidos; tarda unos 3 minutos. `python3 scripts/catalogo.py --solo S` baja solo una tienda.
+- Los códigos de La Sirena empiezan con "S" (ej. `S11237`) para no chocar con los de Nacional. Lo que La Sirena vende por peso ("Zanahoria Lb") tiene el precio por libra.
+- Si una tienda falla o devuelve menos de 200 productos, se conservan sus productos del catálogo anterior (la barra lo indica como "catálogo anterior").
 - `catalogo.json` se publica junto con la página. La página no puede conectarse a otros sitios, así que siempre usa el último catálogo publicado.
-- En **Insumos**, cada insumo se enlaza a un producto de Nacional (buscador dentro del formulario). El botón **Actualizar precios** pone en todos los insumos enlazados el precio y la presentación del catálogo más reciente.
+- En **Insumos**, cada insumo se enlaza a un producto de cualquiera de las dos tiendas (buscador dentro del formulario, con filtro por tienda y precio por libra, taza o unidad para comparar). El botón **Actualizar precios** pone en todos los insumos enlazados el precio y la presentación del catálogo más reciente.
 - Para refrescar el catálogo: botón **Actualizar catálogo** en Insumos (solo dueña/dueño y Editores). Le envía un comentario a Claude, que corre el script, publica `catalogo.json` y responde en el comentario. La barra muestra la fecha de la última actualización y si hay un pedido en curso. También se puede pedir en una sesión de Claude Code abierta sobre este repositorio.
-- Aviso: los términos de uso de Nacional prohíben usar su contenido con fines comerciales sin un acuerdo por escrito. La dueña o el dueño decidió usarlo como herramienta interna.
+- Aviso: los términos de uso de Nacional prohíben usar su contenido con fines comerciales sin un acuerdo por escrito, y los de La Sirena prohíben el acceso con robots o programas automáticos. La dueña o el dueño decidió usarlos igual, como herramienta interna.
 
 ## Modelo de datos
 
 | Colección | Qué guarda | Campos |
 |---|---|---|
-| `insumos` | Lo que se compra | `name`, `cat`, `qty` (tamaño de la presentación), `unit`, `price` (RD$ por presentación), `brand`, `updatedAt`, `prevPrice`, `updatedBy`, `nac` (enlace a Nacional: `s` SKU, `n` nombre, `u` ruta) |
+| `insumos` | Lo que se compra | `name`, `cat`, `qty` (tamaño de la presentación), `unit`, `price` (RD$ por presentación), `brand`, `updatedAt`, `prevPrice`, `updatedBy`, `nac` (enlace al supermercado: `s` código, que empieza con "S" si es de La Sirena, `n` nombre, `u` ruta) |
 | `productos` | Producto final, lo que rinde una tanda y su receta | `name`, `cat`, `yield` (`n` unidades, `nombre` de la unidad, `lb` peso total, `pax` porciones), `lines` (lista de `{insumo, qty, unit}`), `notes`, `updatedAt`, `updatedBy` |
 | `cotizaciones` | Cotización y sus productos | `num` (COT-0001…), `client` (`name`, `phone`), `eventDate` (AAAA-MM-DD), `status` (Borrador, Enviada, Aceptada, Cancelada), `notes`, `lines` (lista de `{producto, qty, mode, pname, cost}`; `mode` = `tanda`, `u` unidades, `lb`, `pax` personas), `frozenAt`, `compras` (insumos marcados en la lista del súper), `createdAt`, `updatedAt`, `updatedBy` |
 | `config/catalogo` | Último pedido de actualización del catálogo | `at`, `by` |
@@ -46,6 +48,7 @@ El precio de cada insumo vive en un solo lugar: si sube la harina, se recalculan
 
 1. **Insumos:** lista con precio, presentación y costo por unidad. ✅ Hecho
    - Enlace con Supermercados Nacional y botón **Actualizar precios**. ✅ Hecho
+   - Precios de La Sirena en el mismo catálogo. ✅ Hecho
    - En las cotizaciones (paso 3) se usará el precio del último catálogo al elegir un producto.
 2. **Agregar producto:** receta con sus insumos y rendimiento; costo por lb, por persona y por unidad. ✅ Hecho
 3. **Cotizaciones:** cotización numerada con productos y cantidades, totales, lista de guardadas. ✅ Hecho
@@ -55,5 +58,5 @@ El precio de cada insumo vive en un solo lugar: si sube la harina, se recalculan
 ## Decisiones tomadas
 
 - **Precio de venta:** insumos + mano de obra (monto fijo según producto o cantidad) + gastos generales. Por ahora solo se calcula el costo de insumos.
-- **Precios del supermercado:** vienen de Supermercados Nacional (catálogo publicado con la página). supermercadosrd.com no sirve: bloquea el acceso automático con la protección contra bots de Cloudflare. También se puede escribir un precio a mano.
+- **Precios del supermercado:** vienen de Supermercados Nacional y La Sirena (catálogo publicado con la página). supermercadosrd.com no sirve: bloquea el acceso automático con la protección contra bots de Cloudflare. También se puede escribir un precio a mano.
 - **Datos de ejemplo:** se cargaron 17 insumos comunes sin precio; los tamaños de presentación son aproximados y hay que revisarlos.

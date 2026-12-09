@@ -11,16 +11,16 @@ Read README.md first: it holds the plan, data model and decisions.
 - The artifact has two files: `index.html` and `catalogo.json`. Publish with patch mode so the other file stays.
 
 ## "Actualizar catálogo" button
-- The page's button sends a comment to Claude (`comments.sendToClaude`) with the text "Actualiza el catálogo de Supermercados Nacional…" and writes `config/catalogo` `{at, by}` in the db so every viewer sees "pedido en curso".
+- The page's button sends a comment to Claude (`comments.sendToClaude`) with the text "Actualiza el catálogo de precios (Supermercados Nacional y La Sirena)…" and writes `config/catalogo` `{at, by}` in the db so every viewer sees "pedido en curso".
 - That comment wakes the cloud session watching the artifact. At the start of any new session on this repo, call `watch` with the artifact slug so the button keeps working.
 - When woken by that request: read the thread (`read_comments`), refresh the catalog as below, then reply in the thread with the new date, the product count and how many linked supplies changed price.
 - Only Editors and the owner can send it (`canSendToClaude()` must be "available"); others don't see the button.
 
-## Refreshing Nacional prices
-1. `python3 scripts/nacional_catalogo.py` (about 1.5 min; needs network access to supermercadosnacional.com, which the `ceras-quote-tool` cloud environment allows). It refuses to save if fewer than 200 products come back.
-2. Validate the file (SKU digits, names without `<>` or URLs, prices numeric, `u` a plain slug), then `publish_files` with only `{"as":"catalogo.json"}` against the live version.
+## Refreshing prices (Nacional and La Sirena)
+1. `python3 scripts/catalogo.py` (about 3 min; needs network access to supermercadosnacional.com and www.sirena.do, which the `ceras-quote-tool` cloud environment allows). If a store fails or returns fewer than 200 products, its products from the previous catalog are kept and its `tiendas.<N|S>.ok` is false: mention that in the reply. `--solo N|S` refreshes one store.
+2. Validate the file (codes digits, or "S"+digits for La Sirena; names without `<>` or URLs, prices numeric, `u` a plain slug), then `publish_files` with only `{"as":"catalogo.json"}` against the live version.
 3. Commit `catalogo.json` and push, so git keeps a price history.
-- Package size is parsed from product names (`parse_size`); packaging items count units, "(Aprox. …)" notes are ignored, "Zanahoria, Lb" means sold per pound.
+- Package size is parsed from product names (`parse_size`); packaging items count units, "(Aprox. …)" notes are ignored, "Zanahoria, Lb" means sold per pound. La Sirena items sold by weight (`measurementUnit` lb) are priced per lb.
 
 ## Conventions
 - All UI text in Spanish; money as RD$ via `Intl.NumberFormat("es-DO", {currency:"DOP"})`.
